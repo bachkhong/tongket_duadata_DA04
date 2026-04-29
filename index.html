@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduTrack Dashboard - Theo Dõi Học Viên</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --accent: #2563EB;
+    --accent2: #7C3AED;
+    --success: #16A34A;
+    --warning: #D97706;
+    --danger: #DC2626;
+    --bg: #F0F4FF;
+    --card: #FFFFFF;
+    --sidebar: #0F172A;
+    --sidebar-text: #94A3B8;
+    --sidebar-active: #2563EB;
+    --text: #1E293B;
+    --text2: #64748B;
+    --border: #E2E8F0;
+    --radius: 12px;
+    --font: 'Be Vietnam Pro', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); display: flex; min-height: 100vh; font-size: 14px; }
+
+  /* SIDEBAR */
+  #sidebar {
+    width: 220px; min-height: 100vh; background: var(--sidebar);
+    display: flex; flex-direction: column; position: fixed; left: 0; top: 0; bottom: 0; z-index: 100;
+    transition: width 0.2s;
+  }
+  .sidebar-logo { padding: 20px 16px 16px; border-bottom: 1px solid rgba(255,255,255,0.07); }
+  .sidebar-logo .logo-icon {
+    width: 36px; height: 36px; background: var(--accent); border-radius: 10px;
+    display: flex; align-items: center; justify-content: center; margin-bottom: 8px;
+  }
+  .sidebar-logo .logo-icon svg { width: 20px; height: 20px; fill: none; stroke: white; stroke-width: 2; }
+  .sidebar-logo h1 { font-size: 15px; font-weight: 700; color: white; line-height: 1.2; }
+  .sidebar-logo p { font-size: 11px; color: var(--sidebar-text); margin-top: 2px; }
+  .nav-section { padding: 12px 8px 4px; }
+  .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--sidebar-text); padding: 0 8px 8px; font-weight: 600; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+    border-radius: 8px; cursor: pointer; color: var(--sidebar-text);
+    font-size: 13px; font-weight: 500; transition: all 0.15s; margin-bottom: 2px;
+    border: none; background: none; width: 100%; text-align: left;
+  }
+  .nav-item:hover { background: rgba(255,255,255,0.07); color: white; }
+  .nav-item.active { background: var(--accent); color: white; }
+  .nav-item .nav-icon { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.8; }
+  .nav-item.active .nav-icon { opacity: 1; }
+  .sidebar-bottom { margin-top: auto; padding: 12px 8px; border-top: 1px solid rgba(255,255,255,0.07); }
+  .refresh-btn {
+    display: flex; align-items: center; gap: 8px; padding: 9px 12px;
+    background: rgba(37,99,235,0.2); border-radius: 8px; cursor: pointer;
+    color: #93C5FD; font-size: 12px; font-weight: 500; border: 1px solid rgba(37,99,235,0.3);
+    width: 100%; justify-content: center;
+  }
+  .refresh-btn:hover { background: rgba(37,99,235,0.35); }
+  .last-updated { font-size: 10px; color: var(--sidebar-text); text-align: center; margin-top: 6px; }
+
+  /* MAIN */
+  #main { margin-left: 220px; flex: 1; padding: 24px; min-height: 100vh; }
+  .page { display: none; }
+  .page.active { display: block; }
+  .page-header { margin-bottom: 20px; }
+  .page-header h2 { font-size: 22px; font-weight: 700; color: var(--text); }
+  .page-header p { font-size: 13px; color: var(--text2); margin-top: 3px; }
+  .header-row { display: flex; align-items: flex-start; justify-content: space-between; }
+
+  .topbar {
+    display: flex; align-items: center; gap: 10px; margin-bottom: 20px;
+    background: var(--card); padding: 10px 16px; border-radius: var(--radius); border: 1px solid var(--border);
+  }
+  .topbar label { font-size: 12px; color: var(--text2); font-weight: 500; }
+  .topbar select, .topbar input {
+    padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px;
+    font-size: 13px; color: var(--text); background: var(--bg); font-family: var(--font);
+  }
+
+  .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; }
+  .card-title { font-size: 12px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+
+  /* KPI */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin-bottom: 20px; }
+  .kpi-card {
+    background: var(--card); border-radius: var(--radius); border: 1px solid var(--border);
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+  .kpi-card.blue::before { background: var(--accent); }
+  .kpi-card.purple::before { background: var(--accent2); }
+  .kpi-card.green::before { background: var(--success); }
+  .kpi-card.orange::before { background: var(--warning); }
+  .kpi-card.red::before { background: var(--danger); }
+  .kpi-card.teal::before { background: #0891B2; }
+  .kpi-card.gold::before { background: #B45309; }
+  .kpi-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
+  .kpi-value { font-size: 28px; font-weight: 700; margin: 4px 0 2px; line-height: 1; }
+  .kpi-card.blue .kpi-value { color: var(--accent); }
+  .kpi-card.purple .kpi-value { color: var(--accent2); }
+  .kpi-card.green .kpi-value { color: var(--success); }
+  .kpi-card.orange .kpi-value { color: var(--warning); }
+  .kpi-card.red .kpi-value { color: var(--danger); }
+  .kpi-card.teal .kpi-value { color: #0891B2; }
+  .kpi-card.gold .kpi-value { color: #B45309; }
+  .kpi-sub { font-size: 11px; color: var(--text2); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .grid-12 { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; margin-bottom: 14px; }
+  .grid-21 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 900px) {
+    .grid-2, .grid-3, .grid-12, .grid-21 { grid-template-columns: 1fr; }
+    #sidebar { width: 60px; }
+    #main { margin-left: 60px; }
+    .nav-item span, .sidebar-logo h1, .sidebar-logo p, .nav-label, .refresh-btn span { display: none; }
+  }
+
+  .chart-wrap { position: relative; width: 100%; }
+  .chart-wrap.h200 { height: 200px; }
+  .chart-wrap.h240 { height: 240px; }
+  .chart-wrap.h260 { height: 260px; }
+  .chart-wrap.h280 { height: 280px; }
+  .chart-wrap.h300 { height: 300px; }
+  .chart-wrap.h320 { height: 320px; }
+
+  .badge {
+    display: inline-flex; align-items: center; padding: 3px 8px;
+    border-radius: 20px; font-size: 11px; font-weight: 600;
+  }
+  .badge.green { background: #DCFCE7; color: #15803D; }
+  .badge.red { background: #FEE2E2; color: #B91C1C; }
+  .badge.orange { background: #FEF3C7; color: #B45309; }
+  .badge.blue { background: #DBEAFE; color: #1D4ED8; }
+  .badge.gray { background: #F1F5F9; color: #475569; }
+  .badge.purple { background: #EDE9FE; color: #6D28D9; }
+  .badge.gold { background: #FEF3C7; color: #92400E; }
+
+  .table-wrap { overflow-x: auto; margin-top: 10px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { background: #F8FAFC; padding: 8px 12px; text-align: left; font-size: 11px;
+       font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px;
+       border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #F8FAFC; }
+  .sticky-col { position: sticky; left: 0; background: var(--card); z-index: 1; }
+  tr:hover .sticky-col { background: #F8FAFC; }
+
+  .progress-bar { height: 6px; background: #E2E8F0; border-radius: 10px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 10px; transition: width 0.3s; }
+  .progress-fill.green { background: var(--success); }
+  .progress-fill.orange { background: var(--warning); }
+  .progress-fill.red { background: var(--danger); }
+  .progress-fill.blue { background: var(--accent); }
+  .progress-fill.gold { background: #B45309; }
+
+  .rank-num { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
+  .rank-1 { background: #FEF3C7; color: #B45309; }
+  .rank-2 { background: #F1F5F9; color: #475569; }
+  .rank-3 { background: #FEF2F2; color: #B91C1C; }
+  .rank-n { background: #F8FAFC; color: #64748B; }
+
+  .student-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 700; color: white; }
+
+  #loading {
+    position: fixed; inset: 0; background: rgba(15,23,42,0.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 9999; color: white; gap: 16px;
+  }
+  .spinner {
+    width: 40px; height: 40px; border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #loading p { font-size: 14px; color: #94A3B8; }
+
+  #error-banner {
+    background: #FEF2F2; border: 1px solid #FECACA; border-radius: 10px;
+    padding: 14px 18px; margin-bottom: 16px; display: none; color: #991B1B; font-size: 13px;
+  }
+
+  .alert-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+  .alert-item:last-child { border-bottom: none; }
+  .alert-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+
+  .heat-cell {
+    width: 32px; height: 28px; border-radius: 4px; display: inline-flex;
+    align-items: center; justify-content: center; font-size: 10px; font-weight: 600;
+  }
+  .heat-present { background: #DCFCE7; color: #15803D; }
+  .heat-absent { background: #FEE2E2; color: #B91C1C; }
+  .heat-record { background: #DBEAFE; color: #1D4ED8; }
+  .heat-late { background: #FEF3C7; color: #B45309; }
+  .heat-empty { background: #F1F5F9; color: #CBD5E1; }
+
+  .section-title {
+    font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 12px;
+    padding-bottom: 8px; border-bottom: 2px solid var(--accent); display: inline-block;
+  }
+
+  .donut-legend { display: flex; flex-direction: column; gap: 8px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+  .insight-box {
+    background: linear-gradient(135deg, #EFF6FF 0%, #F0FDF4 100%);
+    border: 1px solid #BFDBFE; border-radius: 10px; padding: 14px;
+    font-size: 12px; color: var(--text2); line-height: 1.6;
+  }
+  .insight-box strong { color: var(--text); }
+
+  /* Score highlight */
+  .score-highlight {
+    background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+    border: 1px solid #F59E0B; border-radius: 8px;
+    padding: 4px 10px; font-weight: 700; color: #92400E; font-size: 13px;
+  }
+  .daily-score-highlight {
+    background: linear-gradient(135deg, #EDE9FE, #DDD6FE);
+    border: 1px solid #8B5CF6; border-radius: 8px;
+    padding: 4px 10px; font-weight: 700; color: #5B21B6; font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner"></div>
+  <div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:4px;">Đang tải dữ liệu...</div>
+    <p>Kết nối Google Sheets</p>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<nav id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+    </div>
+    <h1>EduTrack</h1>
+    <p>Dashboard Lớp Học</p>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">Báo Cáo</div>
+    <button class="nav-item active" onclick="showPage('overview')" id="nav-overview">
+      <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span>Tổng Quan</span>
+    </button>
+    <button class="nav-item" onclick="showPage('care')" id="nav-care">
+      <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+      <span>Chăm Sóc HV</span>
+    </button>
+    <button class="nav-item" onclick="showPage('teacher')" id="nav-teacher">
+      <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2z"/><path d="M22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+      <span>Giảng Viên</span>
+    </button>
+    <button class="nav-item" onclick="showPage('ranking')" id="nav-ranking">
+      <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      <span>Xếp Hạng</span>
+    </button>
+    <button class="nav-item" onclick="showPage('student')" id="nav-student">
+      <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 10-16 0"/></svg>
+      <span>Chi Tiết HV</span>
+    </button>
+    <button class="nav-item" onclick="showPage('attendance')" id="nav-attendance">
+      <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+      <span>Điểm Danh</span>
+    </button>
+  </div>
+  <div class="sidebar-bottom">
+    <button class="refresh-btn" onclick="loadData()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-2.12-9.36L23 10"/></svg>
+      <span>Làm mới dữ liệu</span>
+    </button>
+    <div class="last-updated" id="last-updated">--</div>
+  </div>
+</nav>
+
+<!-- MAIN -->
+<main id="main">
+  <div id="error-banner"></div>
+
+  <!-- PAGE 1: TỔNG QUAN -->
+  <div class="page active" id="page-overview">
+    <div class="page-header">
+      <div class="header-row">
+        <div>
+          <h2>📊 Báo Cáo Tổng Quan</h2>
+          <p>Nhìn tổng thể tình hình lớp học — dành cho Ban Quản Lý & Marketing</p>
+        </div>
+        <div class="topbar" style="margin-bottom:0">
+          <label>Lớp:</label>
+          <select id="ov-class-filter" onchange="renderAll()"><option value="all">Tất cả</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="kpi-grid" id="kpi-grid"></div>
+    <div class="grid-21">
+      <div class="card">
+        <div class="card-title">Tỷ Lệ Tham Gia Theo Buổi</div>
+        <div class="chart-wrap h280"><canvas id="chart-attend-trend"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Phân Bố Trạng Thái Điểm Danh</div>
+        <div style="display:flex;align-items:center;gap:16px;margin-top:8px;">
+          <div class="chart-wrap" style="height:180px;width:180px;flex-shrink:0"><canvas id="chart-status-pie"></canvas></div>
+          <div class="donut-legend" id="status-legend"></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Học Viên Có Nguy Cơ Bỏ Học (Nghỉ ≥ 30%)</div>
+        <div class="table-wrap"><table id="tbl-at-risk"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tỷ Lệ Xem Record vs Học Trực Tiếp</div>
+        <div class="chart-wrap h240"><canvas id="chart-record-vs-live"></canvas></div>
+      </div>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <div class="card-title">Top Nghỉ Nhiều Nhất</div>
+        <div id="top-absent" style="margin-top:8px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Top Xem Record Nhiều Nhất</div>
+        <div id="top-record" style="margin-top:8px;"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Gợi Ý Hành Động</div>
+        <div id="action-suggestions" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2: CHĂM SÓC -->
+  <div class="page" id="page-care">
+    <div class="page-header">
+      <h2>💬 Chăm Sóc Học Viên</h2>
+      <p>Phân tích chi tiết để team Sales & Marketing ưu tiên liên hệ học viên cần hỗ trợ</p>
+    </div>
+    <div class="kpi-grid" id="care-kpi-grid"></div>
+    <div class="grid-2" style="margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title">Học Viên Cần Liên Hệ Ngay 🔴</div>
+        <div class="table-wrap"><table id="tbl-urgent"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Học Viên Cần Theo Dõi 🟡</div>
+        <div class="table-wrap"><table id="tbl-watch"></table></div>
+      </div>
+    </div>
+    <div class="grid-21">
+      <div class="card">
+        <div class="card-title">Lịch Sử Vắng Mặt Theo Buổi</div>
+        <div class="chart-wrap h260"><canvas id="chart-absence-week"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Phân Khúc Học Viên</div>
+        <div id="segment-breakdown" style="margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 3: GIẢNG VIÊN -->
+  <div class="page" id="page-teacher">
+    <div class="page-header">
+      <h2>📚 Đánh Giá Tình Hình Học Tập</h2>
+      <p>Phân tích sâu cho Giảng Viên — hiểu rõ tiến độ và mức độ tiếp thu của lớp</p>
+    </div>
+    <div class="kpi-grid" id="teacher-kpi"></div>
+    <div class="grid-12">
+      <div class="card">
+        <div class="card-title">Tỷ Lệ Chuyên Cần Theo Buổi (Stacked)</div>
+        <div class="chart-wrap h300"><canvas id="chart-stacked-session"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Xu Hướng Lớp Học</div>
+        <div id="class-trend-insight" style="margin-top:8px;"></div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Phân Bố Mức Chuyên Cần</div>
+        <div class="chart-wrap h240"><canvas id="chart-attendance-dist"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Phân Bố Điểm Tổng Kết</div>
+        <div class="chart-wrap h240"><canvas id="chart-score-dist-teacher"></canvas></div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <div class="card-title">Bảng Tổng Hợp Lớp — Tất Cả Học Viên</div>
+      <div class="table-wrap"><table id="tbl-class-summary"></table></div>
+    </div>
+  </div>
+
+  <!-- PAGE 4: XẾP HẠNG -->
+  <div class="page" id="page-ranking">
+    <div class="page-header">
+      <div class="header-row">
+        <div>
+          <h2>🏆 Xếp Hạng Học Viên</h2>
+          <p>Bảng xếp hạng theo <strong>Điểm Tổng Kết</strong> thực tế — cập nhật realtime</p>
+        </div>
+        <div class="topbar" style="margin-bottom:0">
+          <label>Sắp xếp:</label>
+          <select id="rank-sort" onchange="renderRanking()">
+            <option value="final">Điểm tổng kết ★</option>
+            <option value="daily">Điểm hàng ngày</option>
+            <option value="attend">Chuyên cần</option>
+            <option value="record">Xem record</option>
+          </select>
+          <label>Lớp:</label>
+          <select id="rank-class" onchange="renderRanking()"><option value="all">Tất cả</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="grid-3" style="margin-bottom:14px;" id="rank-kpi"></div>
+    <div class="grid-21">
+      <div class="card">
+        <div class="card-title">Bảng Xếp Hạng Chi Tiết</div>
+        <div class="table-wrap"><table id="tbl-ranking"></table></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Phân Bố Điểm Tổng Kết</div>
+        <div class="chart-wrap h240"><canvas id="chart-score-dist"></canvas></div>
+        <div style="margin-top:12px;">
+          <div class="card-title">Top 5 Xuất Sắc</div>
+          <div id="top5-list" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 5: CHI TIẾT HV -->
+  <div class="page" id="page-student">
+    <div class="page-header">
+      <h2>👤 Chi Tiết Học Viên</h2>
+      <p>Phân tích sâu từng học viên — hành trình học tập và điểm số thực tế</p>
+    </div>
+    <div class="topbar">
+      <label>Chọn học viên:</label>
+      <select id="student-select" onchange="renderStudentDetail()" style="min-width:200px">
+        <option value="">-- Chọn học viên --</option>
+      </select>
+      <label>Lớp:</label>
+      <select id="student-class-filter" onchange="filterStudentList()"><option value="all">Tất cả</option></select>
+    </div>
+    <div id="student-detail-content">
+      <div style="text-align:center;padding:60px 20px;color:var(--text2);">
+        <svg width="64" height="64" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="margin:0 auto 16px;display:block;opacity:0.3"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 10-16 0"/></svg>
+        <p style="font-size:15px;font-weight:500;">Chọn học viên để xem chi tiết</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 6: ĐIỂM DANH -->
+  <div class="page" id="page-attendance">
+    <div class="page-header">
+      <div class="header-row">
+        <div>
+          <h2>📅 Bảng Điểm Danh Chi Tiết</h2>
+          <p>Heat map điểm danh từng học viên × từng buổi học</p>
+        </div>
+        <div class="topbar" style="margin-bottom:0">
+          <label>Lớp:</label>
+          <select id="att-class-filter" onchange="renderAttendance()"><option value="all">Tất cả</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="card" style="margin-bottom:14px;">
+      <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px;font-size:12px;">
+        <span><span class="heat-cell heat-present" style="width:20px;height:16px;font-size:9px;">C</span> Có mặt</span>
+        <span><span class="heat-cell heat-absent" style="width:20px;height:16px;font-size:9px;">N</span> Nghỉ</span>
+        <span><span class="heat-cell heat-record" style="width:20px;height:16px;font-size:9px;">R</span> Xem record</span>
+        <span><span class="heat-cell heat-late" style="width:20px;height:16px;font-size:9px;">T</span> Trễ</span>
+        <span><span class="heat-cell heat-empty" style="width:20px;height:16px;font-size:9px;">-</span> Chưa có</span>
+      </div>
+      <div class="table-wrap" id="attendance-heatmap"></div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Tỷ Lệ Điểm Danh Từng Buổi</div>
+        <div class="chart-wrap h260"><canvas id="chart-per-session"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tổng Hợp Điểm Danh Theo Học Viên</div>
+        <div class="chart-wrap h260"><canvas id="chart-per-student"></canvas></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+// ============================================================
+// ⚙️ CẤU HÌNH GOOGLE SHEET — THAY ĐỔI LINK TẠI ĐÂY
+// ============================================================
+const SHEET_CONFIG = {
+  sheets: [
+    {
+      name: "Lớp A",
+      url: "https://docs.google.com/spreadsheets/d/1LlyCuz8xdCLypxpq3uvJ0VuJjouA8-kI5TejNmdmgIQ/gviz/tq?tqx=out:csv&gid=0",
+      totalSessions: null
+    },
+    // Thêm lớp thứ 2 nếu có:
+    // { name: "Lớp B", url: "...", totalSessions: null }
+  ]
+};
+
+// ─── CẤU HÌNH CỘT ────────────────────────────────────────────
+const COL_CONFIG = {
+  // Tên cột học viên — ưu tiên từ trên xuống
+  name: ["Họ Tên", "Họ và tên", "Tên", "Name", "Học viên", "HV"],
+  // Tiền tố cột điểm danh
+  session_prefix: ["Buổi", "B", "Session"],
+  // Cột điểm — detect tự động
+  col_daily_score: ["Điểm hàng ngày", "Diem hang ngay", "Daily Score", "Điểm ngày"],
+  col_final_score: ["Điểm tổng kết", "Diem tong ket", "Final Score", "Điểm tổng", "Tổng điểm"],
+  // Trạng thái điểm danh
+  status_present: ["Đi học", "X", "có", "Có", "P", "present", "1", "di hoc"],
+  status_absent:  ["N", "Vắng", "Nghỉ", "nghỉ", "A", "absent", "0", "vang"],
+  status_record:  ["R", "r", "Coi record", "record", "Xem lại", "xem record"],
+  status_late:    ["T", "t", "Trễ", "trễ", "Late", "L"]
+};
+
+let RAW_DATA = [];
+let SESSION_COLS = [];
+let HAS_SCORES = false; // true nếu có cột điểm
+let chartInstances = {};
+
+// ─── UTILS ───────────────────────────────────────────────────
+function destroyChart(id) {
+  if (chartInstances[id]) { chartInstances[id].destroy(); delete chartInstances[id]; }
+}
+
+function parseCSV(text) {
+  const lines = text.trim().split('\n');
+  const headers = lines[0].split(',').map(h => h.replace(/"/g,'').trim());
+  return lines.slice(1).filter(l => l.trim()).map(line => {
+    const vals = []; let cur = ''; let inQ = false;
+    for (let c of line) {
+      if (c === '"') inQ = !inQ;
+      else if (c === ',' && !inQ) { vals.push(cur.trim()); cur = ''; }
+      else cur += c;
+    }
+    vals.push(cur.trim());
+    const obj = {};
+    headers.forEach((h, i) => { obj[h] = (vals[i] || '').replace(/"/g,'').trim(); });
+    return obj;
+  });
+}
+
+function detectCol(headers, aliases) {
+  for (const alias of aliases) {
+    const found = headers.find(h => h.toLowerCase().trim() === alias.toLowerCase().trim());
+    if (found) return found;
+  }
+  // Partial match
+  for (const alias of aliases) {
+    const found = headers.find(h => h.toLowerCase().includes(alias.toLowerCase()));
+    if (found) return found;
+  }
+  return null;
+}
+
+function detectNameCol(headers) {
+  return detectCol(headers, COL_CONFIG.name) || headers[0];
+}
+
+function detectSessionCols(headers) {
+  return headers.filter(h => {
+    const hl = h.toLowerCase().trim();
+    return COL_CONFIG.session_prefix.some(p => hl.startsWith(p.toLowerCase())) ||
+           /^b\d+$/i.test(h) || /^buổi\s*\d+/i.test(h) || /^session\s*\d+/i.test(h);
+  });
+}
+
+function parseScore(val) {
+  if (!val || val.trim() === '' || val.trim() === '-') return null;
+  // Handle comma as decimal separator (Vietnamese: "20,64")
+  const cleaned = val.replace(/,/g, '.').replace(/[^\d.]/g, '');
+  const n = parseFloat(cleaned);
+  return isNaN(n) ? null : n;
+}
+
+function getStatus(val) {
+  val = (val || '').trim();
+  if (!val || val === '-') return 'empty';
+  if (COL_CONFIG.status_record.some(s => val.toLowerCase() === s.toLowerCase())) return 'record';
+  if (COL_CONFIG.status_late.some(s => val.toLowerCase() === s.toLowerCase())) return 'late';
+  if (COL_CONFIG.status_absent.some(s => val.toLowerCase() === s.toLowerCase())) return 'absent';
+  if (COL_CONFIG.status_present.some(s => val.toLowerCase() === s.toLowerCase())) return 'present';
+  if (val === '1') return 'present';
+  if (val === '0') return 'absent';
+  return 'unknown';
+}
+
+function getStudentStats(student) {
+  const cols = student.__sessionCols || SESSION_COLS;
+  let present = 0, absent = 0, record = 0, late = 0, empty = 0;
+  cols.forEach(c => {
+    const s = getStatus(student[c]);
+    if (s === 'present') present++;
+    else if (s === 'absent') absent++;
+    else if (s === 'record') record++;
+    else if (s === 'late') late++;
+    else empty++;
+  });
+  const total = cols.length - empty;
+  const attended = present + late;
+  const attendRate = total > 0 ? Math.round((attended / total) * 100) : 0;
+  // Attendance-based score (fallback)
+  const attendScore = total > 0 ? Math.round(((attended * 1.0 + record * 0.5) / total) * 100) : 0;
+  // Real scores from sheet
+  const finalScore = student.__finalScore;   // null or number
+  const dailyScore = student.__dailyScore;   // null or number
+  return { present, absent, record, late, empty, total, attended, attendRate, attendScore, finalScore, dailyScore };
+}
+
+function getAvatarColor(name) {
+  const colors = ['#2563EB','#7C3AED','#DB2777','#D97706','#16A34A','#0891B2','#9333EA','#DC2626'];
+  let hash = 0;
+  for (let c of (name || '')) hash = (hash * 31 + c.charCodeAt(0)) % colors.length;
+  return colors[Math.abs(hash) % colors.length];
+}
+
+function getInitials(name) {
+  const parts = (name || '?').split(' ');
+  return (parts.length >= 2 ? parts[0][0] + parts[parts.length-1][0] : (name||'?').substring(0,2)).toUpperCase();
+}
+
+function getRiskLevel(s) {
+  if (s.attendRate < 50) return { level: 'Nguy hiểm', color: 'red' };
+  if (s.attendRate < 70) return { level: 'Cần chú ý', color: 'orange' };
+  if (s.attendRate >= 90) return { level: 'Xuất sắc', color: 'green' };
+  return { level: 'Ổn định', color: 'blue' };
+}
+
+// Effective sort score: finalScore if available, else attendScore; 0/null => xếp cuối
+function getSortScore(s) {
+  if (HAS_SCORES && s.finalScore !== null && s.finalScore > 0) return s.finalScore;
+  if (HAS_SCORES && s.finalScore === 0) return -1; // xếp cuối
+  return s.attendScore;
+}
+
+function fmtScore(v) {
+  if (v === null || v === undefined) return '--';
+  return Number(v).toFixed(2).replace('.', ',');
+}
+
+// ─── LOAD DATA ────────────────────────────────────────────────
+async function loadData() {
+  document.getElementById('loading').style.display = 'flex';
+  document.getElementById('error-banner').style.display = 'none';
+  RAW_DATA = []; SESSION_COLS = []; HAS_SCORES = false;
+
+  try {
+    for (const sheetCfg of SHEET_CONFIG.sheets) {
+      const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(sheetCfg.url)}`;
+      let text = '';
+      try {
+        const res = await fetch(proxyUrl, { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        text = await res.text();
+        if (text.startsWith('<!')) throw new Error('Sheet chưa public');
+      } catch(e) {
+        try {
+          const res2 = await fetch(sheetCfg.url, { cache: 'no-store' });
+          text = await res2.text();
+        } catch(e2) {
+          showError(`Không thể tải dữ liệu lớp "${sheetCfg.name}". Kiểm tra link sheet và quyền public.`);
+          useDemoData(); return;
+        }
+      }
+
+      const rows = parseCSV(text);
+      if (rows.length === 0) continue;
+
+      const headers = Object.keys(rows[0]);
+      const nameCol      = detectNameCol(headers);
+      const sessCols     = detectSessionCols(headers);
+      const dailyScoreCol = detectCol(headers, COL_CONFIG.col_daily_score);
+      const finalScoreCol = detectCol(headers, COL_CONFIG.col_final_score);
+
+      if (dailyScoreCol || finalScoreCol) HAS_SCORES = true;
+
+      sessCols.forEach(c => { if (!SESSION_COLS.includes(c)) SESSION_COLS.push(c); });
+
+      rows.forEach(r => {
+        if (!r[nameCol] || r[nameCol].length < 2) return;
+        r.__name = r[nameCol];
+        r.__class = sheetCfg.name;
+        r.__sessionCols = sessCols;
+        r.__dailyScore = dailyScoreCol ? parseScore(r[dailyScoreCol]) : null;
+        r.__finalScore = finalScoreCol ? parseScore(r[finalScoreCol]) : null;
+        RAW_DATA.push(r);
+      });
+    }
+
+    if (RAW_DATA.length === 0) { useDemoData(); return; }
+    populateFilters();
+    renderAll();
+    document.getElementById('last-updated').textContent = 'Cập nhật: ' + new Date().toLocaleTimeString('vi-VN');
+  } catch(e) {
+    showError('Lỗi tải dữ liệu: ' + e.message);
+    useDemoData();
+  } finally {
+    document.getElementById('loading').style.display = 'none';
+  }
+}
+
+function showError(msg) {
+  const el = document.getElementById('error-banner');
+  el.style.display = 'block';
+  el.innerHTML = `⚠️ ${msg} <br><small>Dashboard đang hiển thị dữ liệu mẫu. Để xem dữ liệu thực: File → Share → Anyone with link = Viewer.</small>`;
+}
+
+// ─── DEMO DATA ────────────────────────────────────────────────
+function useDemoData() {
+  HAS_SCORES = true;
+  const sessionCount = 15;
+  SESSION_COLS = Array.from({length: sessionCount}, (_, i) => `Buổi ${i}`);
+  const statusMap = ['Đi học','Vắng','Coi record','Trễ'];
+  const students = [
+    { name: 'Minh Kiệt',    daily: 102.3,  final: 20.64, pattern: [0,0,0,0,1,0,1,1,1,1,1,1,1,1,1] },
+    { name: 'Hải Vũ',       daily: 100,    final: 20.34, pattern: [0,0,0,0,0,0,0,2,2,2,2,1,1,1,1] },
+    { name: 'Trần Thế Nam',  daily: 0,      final: 0.11,  pattern: [0,2,2,0,1,1,1,1,1,1,1,1,1,1,1] },
+    { name: 'Nguyễn Thị An', daily: 95,     final: 18.5,  pattern: [0,0,0,0,0,0,0,0,0,0,0,0,0,1,0] },
+    { name: 'Lê Văn Bình',   daily: 88,     final: 16.2,  pattern: [0,0,1,0,0,0,0,0,1,0,0,0,2,0,0] },
+    { name: 'Phạm Thu Hà',   daily: 75,     final: 14.1,  pattern: [0,1,0,0,0,3,0,0,0,0,1,0,0,0,1] },
+    { name: 'Hoàng Minh Tú', daily: 60,     final: 11.8,  pattern: [0,0,2,0,1,0,0,1,0,0,1,2,0,1,0] },
+    { name: 'Vũ Thị Lan',    daily: 45,     final: 8.9,   pattern: [1,0,0,1,0,0,1,0,0,1,0,0,1,0,1] },
+    { name: 'Đỗ Văn Khoa',   daily: 30,     final: 5.5,   pattern: [0,0,1,1,1,1,1,0,1,1,1,1,0,1,1] },
+    { name: 'Bùi Thị Ngọc',  daily: 20,     final: 3.2,   pattern: [1,1,1,1,0,1,1,1,1,1,1,0,1,1,1] },
+  ];
+  const classes = ['Lớp A','Lớp A','Lớp A','Lớp A','Lớp A','Lớp A','Lớp B','Lớp B','Lớp B','Lớp B'];
+  students.forEach((st, i) => {
+    const row = { __name: st.name, __class: classes[i], __sessionCols: SESSION_COLS, __dailyScore: st.daily, __finalScore: st.final };
+    SESSION_COLS.forEach((c, j) => { row[c] = statusMap[st.pattern[j] || 0]; });
+    RAW_DATA.push(row);
+  });
+  populateFilters();
+  renderAll();
+  document.getElementById('last-updated').textContent = 'Demo data — ' + new Date().toLocaleTimeString('vi-VN');
+  document.getElementById('loading').style.display = 'none';
+}
+
+// ─── FILTERS ─────────────────────────────────────────────────
+function populateFilters() {
+  const classes = [...new Set(RAW_DATA.map(r => r.__class))];
+  ['ov-class-filter','rank-class','att-class-filter','student-class-filter'].forEach(id => {
+    const el = document.getElementById(id); if (!el) return;
+    const cur = el.value;
+    el.innerHTML = '<option value="all">Tất cả</option>';
+    classes.forEach(c => { el.innerHTML += `<option value="${c}">${c}</option>`; });
+    if (cur) el.value = cur;
+  });
+  filterStudentList();
+}
+
+function filterStudentList() {
+  const cls = document.getElementById('student-class-filter')?.value || 'all';
+  const sel = document.getElementById('student-select'); if (!sel) return;
+  const students = RAW_DATA.filter(r => cls === 'all' || r.__class === cls);
+  sel.innerHTML = '<option value="">-- Chọn học viên --</option>';
+  students.sort((a,b) => a.__name.localeCompare(b.__name)).forEach(r => {
+    sel.innerHTML += `<option value="${r.__name}|${r.__class}">${r.__name} (${r.__class})</option>`;
+  });
+}
+
+function getFilteredByClass(filterId) {
+  const cls = document.getElementById(filterId)?.value || 'all';
+  return cls === 'all' ? RAW_DATA : RAW_DATA.filter(r => r.__class === cls);
+}
+
+// ─── RENDER ALL ──────────────────────────────────────────────
+function renderAll() {
+  renderOverview();
+  renderCare();
+  renderTeacher();
+  renderRanking();
+  renderAttendance();
+}
+
+// ─── PAGE 1: OVERVIEW ────────────────────────────────────────
+function renderOverview() {
+  const data = getFilteredByClass('ov-class-filter');
+  const stats = data.map(r => ({ ...getStudentStats(r), name: r.__name, class: r.__class }));
+
+  const total = stats.length;
+  const highRisk = stats.filter(s => s.attendRate < 50).length;
+  const needWatch = stats.filter(s => s.attendRate >= 50 && s.attendRate < 70).length;
+  const excellent = stats.filter(s => s.attendRate >= 90).length;
+  const totalRecord = stats.reduce((a,s) => a + s.record, 0);
+  const totalPresent = stats.reduce((a,s) => a + s.present + s.late, 0);
+  const totalSlots = stats.reduce((a,s) => a + s.total, 0);
+  const avgAttend = totalSlots > 0 ? Math.round((totalPresent / totalSlots) * 100) : 0;
+  const validFinal = stats.filter(s => s.finalScore !== null);
+  const avgFinal = validFinal.length > 0 ? (validFinal.reduce((a,s) => a + s.finalScore, 0) / validFinal.length).toFixed(2) : null;
+
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card blue"><div class="kpi-label">Tổng Học Viên</div><div class="kpi-value">${total}</div><div class="kpi-sub">Đang theo học</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Xuất Sắc ≥90%</div><div class="kpi-value">${excellent}</div><div class="kpi-sub">${total > 0 ? Math.round(excellent/total*100) : 0}% lớp học</div></div>
+    <div class="kpi-card red"><div class="kpi-label">Nguy Cơ Cao</div><div class="kpi-value">${highRisk}</div><div class="kpi-sub">Cần liên hệ ngay</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Cần Theo Dõi</div><div class="kpi-value">${needWatch}</div><div class="kpi-sub">50-70% chuyên cần</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Xem Record</div><div class="kpi-value">${totalRecord}</div><div class="kpi-sub">Lượt xem lại</div></div>
+    <div class="kpi-card teal"><div class="kpi-label">Chuyên Cần TB</div><div class="kpi-value">${avgAttend}%</div><div class="kpi-sub">Trung bình lớp</div></div>
+    ${HAS_SCORES && avgFinal !== null ? `<div class="kpi-card gold"><div class="kpi-label">Điểm Tổng Kết TB</div><div class="kpi-value" style="font-size:22px;">${fmtScore(parseFloat(avgFinal))}</div><div class="kpi-sub">Điểm thực từ sheet</div></div>` : ''}
+  `;
+
+  // Attendance trend
+  const sessionData = SESSION_COLS.map(col => {
+    let p = 0, total2 = 0;
+    data.forEach(row => {
+      if (!(row.__sessionCols || SESSION_COLS).includes(col)) return;
+      total2++;
+      const s = getStatus(row[col]);
+      if (s === 'present' || s === 'late') p++;
+    });
+    return { col, rate: total2 > 0 ? Math.round(p/total2*100) : 0, p, r: 0 };
+  });
+
+  destroyChart('chart-attend-trend');
+  chartInstances['chart-attend-trend'] = new Chart(document.getElementById('chart-attend-trend'), {
+    type: 'line',
+    data: {
+      labels: sessionData.map(d => d.col),
+      datasets: [{ label: 'Tỷ lệ có mặt (%)', data: sessionData.map(d => d.rate), borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.1)', fill: true, tension: 0.3, pointRadius: 4, pointBackgroundColor: '#2563EB' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } } }
+  });
+
+  // Status pie
+  const statusCounts = { present: 0, absent: 0, record: 0, late: 0 };
+  data.forEach(row => {
+    (row.__sessionCols || SESSION_COLS).forEach(c => {
+      const s = getStatus(row[c]); if (s in statusCounts) statusCounts[s]++;
+    });
+  });
+  destroyChart('chart-status-pie');
+  chartInstances['chart-status-pie'] = new Chart(document.getElementById('chart-status-pie'), {
+    type: 'doughnut',
+    data: {
+      labels: ['Có mặt', 'Nghỉ', 'Xem Record', 'Trễ'],
+      datasets: [{ data: [statusCounts.present, statusCounts.absent, statusCounts.record, statusCounts.late], backgroundColor: ['#16A34A','#DC2626','#2563EB','#D97706'], borderWidth: 2, borderColor: '#fff' }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, cutout: '65%' }
+  });
+  const tot2 = statusCounts.present + statusCounts.absent + statusCounts.record + statusCounts.late;
+  document.getElementById('status-legend').innerHTML = [
+    { l: 'Có mặt', c: '#16A34A', v: statusCounts.present },
+    { l: 'Nghỉ', c: '#DC2626', v: statusCounts.absent },
+    { l: 'Xem Record', c: '#2563EB', v: statusCounts.record },
+    { l: 'Trễ', c: '#D97706', v: statusCounts.late }
+  ].map(i => `<div class="legend-item"><span class="legend-dot" style="background:${i.c}"></span><span>${i.l}: <b>${Math.round(i.v/Math.max(tot2,1)*100)}%</b></span></div>`).join('');
+
+  // At risk table
+  const atRisk = stats.filter(s => s.attendRate < 70).sort((a,b) => a.attendRate - b.attendRate).slice(0,8);
+  document.getElementById('tbl-at-risk').innerHTML = `
+    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th><th>Nghỉ</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}<th>Trạng thái</th></tr></thead>
+    <tbody>${atRisk.map(s => {
+      const risk = getRiskLevel(s);
+      return `<tr>
+        <td><b>${s.name}</b></td>
+        <td><span class="badge gray">${s.class}</span></td>
+        <td><div style="display:flex;align-items:center;gap:8px;">
+          <div class="progress-bar" style="width:70px;"><div class="progress-fill ${s.attendRate<50?'red':'orange'}" style="width:${s.attendRate}%"></div></div>
+          <span>${s.attendRate}%</span>
+        </div></td>
+        <td>${s.absent} buổi</td>
+        ${HAS_SCORES ? `<td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+        <td><span class="badge ${risk.color}">${risk.level}</span></td>
+      </tr>`;
+    }).join('')}</tbody>`;
+
+  // Record vs live
+  const livePerSession = SESSION_COLS.map(col => {
+    let p = 0; data.forEach(r => { if((r.__sessionCols||SESSION_COLS).includes(col) && (getStatus(r[col])==='present'||getStatus(r[col])==='late')) p++; }); return p;
+  });
+  const recordPerSession = SESSION_COLS.map(col => {
+    let r = 0; data.forEach(row => { if((row.__sessionCols||SESSION_COLS).includes(col) && getStatus(row[col])==='record') r++; }); return r;
+  });
+  destroyChart('chart-record-vs-live');
+  chartInstances['chart-record-vs-live'] = new Chart(document.getElementById('chart-record-vs-live'), {
+    type: 'bar',
+    data: { labels: SESSION_COLS, datasets: [{ label: 'Trực tiếp', data: livePerSession, backgroundColor: '#2563EB' }, { label: 'Xem record', data: recordPerSession, backgroundColor: '#7C3AED' }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'top' } }, scales: { x: { stacked: false }, y: { beginAtZero: true } } }
+  });
+
+  // Top absent
+  document.getElementById('top-absent').innerHTML = [...stats].sort((a,b) => b.absent - a.absent).slice(0,5).map((s,i) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span class="rank-num rank-n">${i+1}</span>
+      <div style="flex:1"><div style="font-weight:500;font-size:13px;">${s.name}</div>
+        <div class="progress-bar" style="margin-top:4px;"><div class="progress-fill red" style="width:${Math.min(s.absent/SESSION_COLS.length*100*3,100)}%"></div></div>
+      </div>
+      <span class="badge red">${s.absent} nghỉ</span>
+    </div>`).join('');
+
+  document.getElementById('top-record').innerHTML = [...stats].sort((a,b) => b.record - a.record).slice(0,5).map((s,i) => `
+    <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
+      <span class="rank-num rank-n">${i+1}</span>
+      <div style="flex:1"><div style="font-weight:500;font-size:13px;">${s.name}</div>
+        <div class="progress-bar" style="margin-top:4px;"><div class="progress-fill blue" style="width:${Math.min(s.record/SESSION_COLS.length*100*3,100)}%"></div></div>
+      </div>
+      <span class="badge blue">${s.record} lượt</span>
+    </div>`).join('');
+
+  document.getElementById('action-suggestions').innerHTML = `
+    <div class="alert-item"><div class="alert-dot" style="background:#DC2626;"></div>
+      <div><b style="font-size:12px;">Liên hệ ngay (${highRisk} HV)</b><br><span style="font-size:12px;color:var(--text2);">Học viên nghỉ >50% buổi — nguy cơ bỏ học cao</span></div></div>
+    <div class="alert-item"><div class="alert-dot" style="background:#D97706;"></div>
+      <div><b style="font-size:12px;">Nhắn tin động viên (${needWatch} HV)</b><br><span style="font-size:12px;color:var(--text2);">50-70% chuyên cần — cần theo dõi sát hơn</span></div></div>
+    <div class="alert-item"><div class="alert-dot" style="background:#2563EB;"></div>
+      <div><b style="font-size:12px;">Chia sẻ record đầy đủ</b><br><span style="font-size:12px;color:var(--text2);">${totalRecord} lượt xem — HV đang dùng record để bù</span></div></div>
+    <div class="alert-item"><div class="alert-dot" style="background:#16A34A;"></div>
+      <div><b style="font-size:12px;">Vinh danh xuất sắc (${excellent} HV)</b><br><span style="font-size:12px;color:var(--text2);">Chuyên cần ≥90% — tạo social proof</span></div></div>`;
+}
+
+// ─── PAGE 2: CARE ────────────────────────────────────────────
+function renderCare() {
+  const data = RAW_DATA;
+  const stats = data.map(r => ({ ...getStudentStats(r), name: r.__name, class: r.__class }));
+  const urgent = stats.filter(s => s.attendRate < 50);
+  const watch = stats.filter(s => s.attendRate >= 50 && s.attendRate < 70);
+  const good = stats.filter(s => s.attendRate >= 70 && s.attendRate < 90);
+  const excellent = stats.filter(s => s.attendRate >= 90);
+  const highRecord = stats.filter(s => s.record >= 3);
+
+  document.getElementById('care-kpi-grid').innerHTML = `
+    <div class="kpi-card red"><div class="kpi-label">Khẩn Cấp</div><div class="kpi-value">${urgent.length}</div><div class="kpi-sub">Liên hệ ngay hôm nay</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Theo Dõi</div><div class="kpi-value">${watch.length}</div><div class="kpi-sub">Nhắn tin tuần này</div></div>
+    <div class="kpi-card blue"><div class="kpi-label">Xem Record Nhiều</div><div class="kpi-value">${highRecord.length}</div><div class="kpi-sub">≥3 lần xem record</div></div>
+    <div class="kpi-card green"><div class="kpi-label">Ổn Định & Tốt</div><div class="kpi-value">${good.length + excellent.length}</div><div class="kpi-sub">Không cần can thiệp</div></div>
+  `;
+
+  document.getElementById('tbl-urgent').innerHTML = `
+    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th><th>Nghỉ</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}<th>Gợi ý</th></tr></thead>
+    <tbody>${urgent.sort((a,b) => a.attendRate - b.attendRate).map(s => `<tr>
+      <td><b>${s.name}</b></td><td><span class="badge gray">${s.class}</span></td>
+      <td><span style="color:#DC2626;font-weight:700;">${s.attendRate}%</span></td>
+      <td>${s.absent}</td>
+      ${HAS_SCORES ? `<td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+      <td><span style="font-size:11px;color:#7C3AED;">${s.absent > 5 ? '📞 Gọi điện' : s.record > 3 ? '💬 Hỗ trợ học' : '📧 Nhắn tin'}</span></td>
+    </tr>`).join('')}</tbody>`;
+
+  document.getElementById('tbl-watch').innerHTML = `
+    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}<th>Xu hướng</th></tr></thead>
+    <tbody>${watch.sort((a,b) => a.attendRate - b.attendRate).map(s => `<tr>
+      <td><b>${s.name}</b></td><td><span class="badge gray">${s.class}</span></td>
+      <td><div style="display:flex;align-items:center;gap:6px;">
+        <div class="progress-bar" style="width:70px;"><div class="progress-fill orange" style="width:${s.attendRate}%"></div></div>
+        <span style="color:var(--warning);font-weight:600;">${s.attendRate}%</span>
+      </div></td>
+      ${HAS_SCORES ? `<td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+      <td><span class="badge orange">Cần nhắc nhở</span></td>
+    </tr>`).join('')}</tbody>`;
+
+  const absenceBySession = SESSION_COLS.map(col => {
+    let cnt = 0; data.forEach(r => { if((r.__sessionCols||SESSION_COLS).includes(col) && getStatus(r[col])==='absent') cnt++; }); return cnt;
+  });
+  destroyChart('chart-absence-week');
+  chartInstances['chart-absence-week'] = new Chart(document.getElementById('chart-absence-week'), {
+    type: 'bar',
+    data: { labels: SESSION_COLS, datasets: [{ label: 'Số học viên vắng', data: absenceBySession, backgroundColor: '#FCA5A5', borderColor: '#DC2626', borderWidth: 1 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  document.getElementById('segment-breakdown').innerHTML = [
+    { l: '🔴 Khẩn cấp (<50%)', n: urgent.length, c: '#DC2626', pct: stats.length > 0 ? urgent.length/stats.length*100 : 0 },
+    { l: '🟡 Theo dõi (50-70%)', n: watch.length, c: '#D97706', pct: stats.length > 0 ? watch.length/stats.length*100 : 0 },
+    { l: '🟢 Ổn định (70-90%)', n: good.length, c: '#16A34A', pct: stats.length > 0 ? good.length/stats.length*100 : 0 },
+    { l: '⭐ Xuất sắc (≥90%)', n: excellent.length, c: '#2563EB', pct: stats.length > 0 ? excellent.length/stats.length*100 : 0 },
+  ].map(seg => `
+    <div style="margin-bottom:10px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+        <span>${seg.l}</span><b>${seg.n} HV (${Math.round(seg.pct)}%)</b>
+      </div>
+      <div class="progress-bar"><div style="height:100%;border-radius:10px;background:${seg.c};width:${seg.pct}%;"></div></div>
+    </div>`).join('');
+}
+
+// ─── PAGE 3: TEACHER ─────────────────────────────────────────
+function renderTeacher() {
+  const data = RAW_DATA;
+  const stats = data.map(r => ({ ...getStudentStats(r), name: r.__name, class: r.__class }));
+  const avgRate = stats.length > 0 ? Math.round(stats.reduce((a,s)=>a+s.attendRate,0)/stats.length) : 0;
+  const avgRecord = stats.length > 0 ? (stats.reduce((a,s)=>a+s.record,0)/stats.length).toFixed(1) : 0;
+  const needHelp = stats.filter(s => s.attendRate < 70).length;
+  const validFinal = stats.filter(s => s.finalScore !== null && s.finalScore > 0);
+  const avgFinal = validFinal.length > 0 ? (validFinal.reduce((a,s) => a + s.finalScore, 0) / validFinal.length).toFixed(2) : null;
+
+  document.getElementById('teacher-kpi').innerHTML = `
+    <div class="kpi-card blue"><div class="kpi-label">Buổi Đã Học</div><div class="kpi-value">${SESSION_COLS.length}</div><div class="kpi-sub">Tổng số buổi</div></div>
+    <div class="kpi-card teal"><div class="kpi-label">Chuyên Cần TB</div><div class="kpi-value">${avgRate}%</div><div class="kpi-sub">Trung bình cả lớp</div></div>
+    <div class="kpi-card purple"><div class="kpi-label">Record TB/HV</div><div class="kpi-value">${avgRecord}</div><div class="kpi-sub">Lần xem lại TB</div></div>
+    ${HAS_SCORES && avgFinal !== null ? `<div class="kpi-card gold"><div class="kpi-label">Điểm TK TB Lớp</div><div class="kpi-value" style="font-size:22px;">${fmtScore(parseFloat(avgFinal))}</div><div class="kpi-sub">Điểm thực từ sheet</div></div>` : ''}
+    <div class="kpi-card orange"><div class="kpi-label">Cần Hỗ Trợ</div><div class="kpi-value">${needHelp}</div><div class="kpi-sub">Dưới 70% chuyên cần</div></div>
+  `;
+
+  // Stacked chart
+  const sessionStats = SESSION_COLS.map(col => {
+    let p=0,a=0,r=0,t=0;
+    data.forEach(row => {
+      if(!(row.__sessionCols||SESSION_COLS).includes(col)) return;
+      const s=getStatus(row[col]);
+      if(s==='present')p++; else if(s==='absent')a++; else if(s==='record')r++; else if(s==='late')t++;
+    });
+    return {col,p,a,r,t};
+  });
+  destroyChart('chart-stacked-session');
+  chartInstances['chart-stacked-session'] = new Chart(document.getElementById('chart-stacked-session'), {
+    type: 'bar',
+    data: { labels: SESSION_COLS, datasets: [
+      { label: 'Có mặt', data: sessionStats.map(d=>d.p), backgroundColor: '#16A34A' },
+      { label: 'Nghỉ', data: sessionStats.map(d=>d.a), backgroundColor: '#DC2626' },
+      { label: 'Record', data: sessionStats.map(d=>d.r), backgroundColor: '#2563EB' },
+      { label: 'Trễ', data: sessionStats.map(d=>d.t), backgroundColor: '#D97706' },
+    ]},
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'top' } } }
+  });
+
+  // Trend insight
+  const last3 = SESSION_COLS.slice(-3);
+  const last3rates = last3.map(col => {
+    let p=0,total=0;
+    data.forEach(r => { if((r.__sessionCols||SESSION_COLS).includes(col)){total++; const s=getStatus(r[col]); if(s==='present'||s==='late')p++;} });
+    return total>0?Math.round(p/total*100):0;
+  });
+  const trend = last3rates.length>=2 ? last3rates[last3rates.length-1] - last3rates[0] : 0;
+  document.getElementById('class-trend-insight').innerHTML = `
+    <div class="insight-box" style="margin-bottom:12px;">
+      <strong>📈 Xu hướng 3 buổi gần nhất:</strong><br>
+      ${last3.map((s,i) => `${s}: <b>${last3rates[i]}%</b>`).join(' → ')}<br>
+      <span style="color:${trend>=0?'#16A34A':'#DC2626'}">${trend>=0?'↑ Tăng':'↓ Giảm'} ${Math.abs(trend)}%</span> so với đầu giai đoạn
+    </div>
+    <div class="insight-box">
+      <strong>💡 Gợi ý giảng viên:</strong><br>
+      ${avgRate < 70 ? '⚠️ Tỷ lệ chuyên cần thấp — cần tăng engagement' : avgRate < 85 ? '📌 Ổn định, chú ý HV vắng 2+ buổi liên tiếp' : '✅ Lớp rất chuyên cần — duy trì tốt'}
+      ${avgFinal !== null ? `<br><br>📊 Điểm TK TB: <b>${fmtScore(parseFloat(avgFinal))}</b>` : ''}
+      ${parseFloat(avgRecord) > 2 ? `<br>📹 TB ${avgRecord} lượt record/HV — thêm Q&A cho HV xem lại` : ''}
+    </div>`;
+
+  // Attendance distribution
+  const buckets = { '90-100%': 0, '70-89%': 0, '50-69%': 0, '<50%': 0 };
+  stats.forEach(s => {
+    if(s.attendRate>=90) buckets['90-100%']++;
+    else if(s.attendRate>=70) buckets['70-89%']++;
+    else if(s.attendRate>=50) buckets['50-69%']++;
+    else buckets['<50%']++;
+  });
+  destroyChart('chart-attendance-dist');
+  chartInstances['chart-attendance-dist'] = new Chart(document.getElementById('chart-attendance-dist'), {
+    type: 'bar',
+    data: { labels: Object.keys(buckets), datasets: [{ data: Object.values(buckets), backgroundColor: ['#16A34A','#2563EB','#D97706','#DC2626'] }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  // Score distribution (real scores if available)
+  if (HAS_SCORES) {
+    const scoreBuckets = { '0-5': 0, '5-10': 0, '10-15': 0, '15-20': 0, '20+': 0 };
+    stats.forEach(s => {
+      const v = s.finalScore;
+      if (v === null) return;
+      if (v < 5) scoreBuckets['0-5']++;
+      else if (v < 10) scoreBuckets['5-10']++;
+      else if (v < 15) scoreBuckets['10-15']++;
+      else if (v < 20) scoreBuckets['15-20']++;
+      else scoreBuckets['20+']++;
+    });
+    destroyChart('chart-score-dist-teacher');
+    chartInstances['chart-score-dist-teacher'] = new Chart(document.getElementById('chart-score-dist-teacher'), {
+      type: 'bar',
+      data: { labels: Object.keys(scoreBuckets), datasets: [{ label: 'Điểm tổng kết', data: Object.values(scoreBuckets), backgroundColor: ['#DC2626','#F97316','#EAB308','#22C55E','#2563EB'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+  } else {
+    const buckets2 = [0,0,0,0,0];
+    stats.forEach(s => { buckets2[Math.min(Math.floor(s.attendScore/20),4)]++; });
+    destroyChart('chart-score-dist-teacher');
+    chartInstances['chart-score-dist-teacher'] = new Chart(document.getElementById('chart-score-dist-teacher'), {
+      type: 'bar',
+      data: { labels: ['0-20','20-40','40-60','60-80','80-100'], datasets: [{ data: buckets2, backgroundColor: ['#DC2626','#F97316','#EAB308','#22C55E','#2563EB'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+  }
+
+  // Class summary table
+  document.getElementById('tbl-class-summary').innerHTML = `
+    <thead><tr>
+      <th>Học viên</th><th>Lớp</th><th>Có mặt</th><th>Nghỉ</th><th>Record</th><th>Chuyên cần</th>
+      ${HAS_SCORES ? '<th>Điểm HN</th><th>Điểm TK ★</th>' : ''}
+      <th>Trạng thái</th>
+    </tr></thead>
+    <tbody>${stats.sort((a,b) => {
+      if (HAS_SCORES) {
+        const sa = a.finalScore || 0; const sb = b.finalScore || 0;
+        return sb - sa;
+      }
+      return b.attendRate - a.attendRate;
+    }).map(s => {
+      const risk = getRiskLevel(s);
+      return `<tr>
+        <td><b>${s.name}</b></td><td><span class="badge gray">${s.class}</span></td>
+        <td>${s.present}</td><td><span style="color:var(--danger)">${s.absent}</span></td>
+        <td><span style="color:var(--accent)">${s.record}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="progress-bar" style="width:55px;"><div class="progress-fill ${s.attendRate<50?'red':s.attendRate<70?'orange':'green'}" style="width:${s.attendRate}%"></div></div>
+            <b>${s.attendRate}%</b>
+          </div>
+        </td>
+        ${HAS_SCORES ? `<td><span class="daily-score-highlight">${fmtScore(s.dailyScore)}</span></td><td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+        <td><span class="badge ${risk.color}">${risk.level}</span></td>
+      </tr>`;
+    }).join('')}</tbody>`;
+}
+
+// ─── PAGE 4: RANKING ─────────────────────────────────────────
+function renderRanking() {
+  const cls = document.getElementById('rank-class')?.value || 'all';
+  const sortBy = document.getElementById('rank-sort')?.value || 'final';
+  const data = cls === 'all' ? RAW_DATA : RAW_DATA.filter(r => r.__class === cls);
+  const stats = data.map(r => ({ ...getStudentStats(r), name: r.__name, class: r.__class }));
+
+  // Sort: finalScore primary (0/null → cuối bảng), then attendRate as tiebreaker
+  stats.sort((a, b) => {
+    if (sortBy === 'final') {
+      const sa = (a.finalScore !== null && a.finalScore > 0) ? a.finalScore : -1;
+      const sb = (b.finalScore !== null && b.finalScore > 0) ? b.finalScore : -1;
+      if (sb !== sa) return sb - sa;
+      return b.attendRate - a.attendRate;
+    }
+    if (sortBy === 'daily') {
+      const sa = (a.dailyScore !== null && a.dailyScore > 0) ? a.dailyScore : -1;
+      const sb = (b.dailyScore !== null && b.dailyScore > 0) ? b.dailyScore : -1;
+      return sb - sa;
+    }
+    if (sortBy === 'attend') return b.attendRate - a.attendRate;
+    if (sortBy === 'record') return b.record - a.record;
+    return b.attendRate - a.attendRate;
+  });
+
+  const validFinal = stats.filter(s => s.finalScore !== null && s.finalScore > 0);
+  const avgFinal = validFinal.length > 0 ? (validFinal.reduce((a,s) => a + s.finalScore, 0) / validFinal.length) : null;
+  const top = stats[0];
+  const bottom = [...stats].filter(s => s.finalScore !== null && s.finalScore > 0).sort((a,b) => a.finalScore - b.finalScore)[0];
+
+  document.getElementById('rank-kpi').innerHTML = `
+    <div class="kpi-card gold">
+      <div class="kpi-label">Điểm TK TB Lớp</div>
+      <div class="kpi-value" style="font-size:22px;">${HAS_SCORES && avgFinal !== null ? fmtScore(avgFinal) : '--'}</div>
+      <div class="kpi-sub">${HAS_SCORES ? 'Điểm thực từ sheet' : 'Chưa có dữ liệu điểm'}</div>
+    </div>
+    <div class="kpi-card green">
+      <div class="kpi-label">Dẫn Đầu 🥇</div>
+      <div class="kpi-value" style="font-size:18px;">${top ? (HAS_SCORES && top.finalScore ? fmtScore(top.finalScore) : top.attendRate + '%') : '--'}</div>
+      <div class="kpi-sub">${top ? top.name.split(' ').pop() : '--'}</div>
+    </div>
+    <div class="kpi-card orange">
+      <div class="kpi-label">Cần Hỗ Trợ Nhất</div>
+      <div class="kpi-value" style="font-size:18px;">${bottom ? fmtScore(bottom.finalScore) : '--'}</div>
+      <div class="kpi-sub">${bottom ? bottom.name.split(' ').pop() : '--'}</div>
+    </div>
+  `;
+
+  // Ranking table
+  document.getElementById('tbl-ranking').innerHTML = `
+    <thead><tr>
+      <th>#</th><th>Học viên</th><th>Lớp</th>
+      ${HAS_SCORES ? '<th>Điểm TK ★</th><th>Điểm HN</th>' : ''}
+      <th>Chuyên cần</th><th>Record</th><th></th>
+    </tr></thead>
+    <tbody>${stats.map((s,i) => {
+      const rankClass = i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-n';
+      const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+      const hasValidScore = s.finalScore !== null && s.finalScore > 0;
+      return `<tr>
+        <td><span class="rank-num ${rankClass}">${i+1}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="student-avatar" style="width:32px;height:32px;font-size:12px;background:${getAvatarColor(s.name)}">${getInitials(s.name)}</div>
+            <b>${s.name}</b>
+          </div>
+        </td>
+        <td><span class="badge gray">${s.class}</span></td>
+        ${HAS_SCORES ? `
+          <td>${hasValidScore ? `<span class="score-highlight" style="font-size:14px;">${fmtScore(s.finalScore)}</span>` : `<span class="badge gray">--</span>`}</td>
+          <td>${s.dailyScore !== null ? `<span class="daily-score-highlight">${fmtScore(s.dailyScore)}</span>` : '<span class="badge gray">--</span>'}</td>
+        ` : ''}
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="progress-bar" style="width:55px;"><div class="progress-fill ${s.attendRate<50?'red':s.attendRate<70?'orange':'green'}" style="width:${s.attendRate}%"></div></div>
+            ${s.attendRate}%
+          </div>
+        </td>
+        <td>${s.record}</td>
+        <td style="font-size:18px;">${medal}</td>
+      </tr>`;
+    }).join('')}</tbody>`;
+
+  // Score distribution chart
+  if (HAS_SCORES) {
+    const buckets = { '0-5': 0, '5-10': 0, '10-15': 0, '15-20': 0, '20+': 0 };
+    stats.forEach(s => {
+      const v = s.finalScore;
+      if (v === null) return;
+      if (v < 5) buckets['0-5']++;
+      else if (v < 10) buckets['5-10']++;
+      else if (v < 15) buckets['10-15']++;
+      else if (v < 20) buckets['15-20']++;
+      else buckets['20+']++;
+    });
+    destroyChart('chart-score-dist');
+    chartInstances['chart-score-dist'] = new Chart(document.getElementById('chart-score-dist'), {
+      type: 'bar',
+      data: { labels: Object.keys(buckets), datasets: [{ label: 'Điểm tổng kết', data: Object.values(buckets), backgroundColor: ['#DC2626','#F97316','#EAB308','#22C55E','#2563EB'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+  } else {
+    const buckets2 = [0,0,0,0,0];
+    stats.forEach(s => { buckets2[Math.min(Math.floor(s.attendRate/20),4)]++; });
+    destroyChart('chart-score-dist');
+    chartInstances['chart-score-dist'] = new Chart(document.getElementById('chart-score-dist'), {
+      type: 'bar',
+      data: { labels: ['0-20%','20-40%','40-60%','60-80%','80-100%'], datasets: [{ data: buckets2, backgroundColor: ['#DC2626','#F97316','#EAB308','#22C55E','#2563EB'] }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+    });
+  }
+
+  document.getElementById('top5-list').innerHTML = stats.slice(0,5).map((s,i) => `
+    <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);">
+      <div class="student-avatar" style="width:28px;height:28px;font-size:11px;background:${getAvatarColor(s.name)}">${getInitials(s.name)}</div>
+      <div style="flex:1;font-size:12px;font-weight:500;">${s.name}</div>
+      ${HAS_SCORES && s.finalScore !== null ? `<span class="score-highlight">${fmtScore(s.finalScore)}</span>` : `<span class="badge ${i===0?'green':i===1?'blue':'gray'}">${s.attendRate}%</span>`}
+    </div>`).join('');
+}
+
+// ─── PAGE 5: STUDENT DETAIL ──────────────────────────────────
+function renderStudentDetail() {
+  const val = document.getElementById('student-select').value;
+  const container = document.getElementById('student-detail-content');
+  if (!val) { container.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text2);">Chọn học viên để xem chi tiết</div>'; return; }
+
+  const [name, cls] = val.split('|');
+  const student = RAW_DATA.find(r => r.__name === name && r.__class === cls);
+  if (!student) return;
+
+  const sessCols = student.__sessionCols || SESSION_COLS;
+  const s = getStudentStats(student);
+  const risk = getRiskLevel(s);
+  const color = getAvatarColor(name);
+
+  let maxConsec = 0, curConsec = 0;
+  sessCols.forEach(c => {
+    if (getStatus(student[c]) === 'absent') { curConsec++; maxConsec = Math.max(maxConsec, curConsec); } else curConsec = 0;
+  });
+
+  const heatHtml = sessCols.map((c, i) => {
+    const st = getStatus(student[c]);
+    const cls2 = st==='present'?'heat-present':st==='absent'?'heat-absent':st==='record'?'heat-record':st==='late'?'heat-late':'heat-empty';
+    const lbl = st==='present'?'C':st==='absent'?'N':st==='record'?'R':st==='late'?'T':'-';
+    return `<div style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:3px;">
+      <span style="font-size:9px;color:var(--text2);">${c.replace('Buổi ','B')}</span>
+      <span class="heat-cell ${cls2}">${lbl}</span>
+    </div>`;
+  }).join('');
+
+  // Class averages for comparison
+  const classData = RAW_DATA.filter(r => r.__class === cls);
+  const avgAttend = classData.length > 0 ? Math.round(classData.map(r=>getStudentStats(r).attendRate).reduce((a,b)=>a+b,0)/classData.length) : 0;
+  const validFinalClass = classData.filter(r => r.__finalScore !== null && r.__finalScore > 0);
+  const avgFinal = validFinalClass.length > 0 ? (validFinalClass.reduce((a,r)=>a+r.__finalScore,0)/validFinalClass.length) : null;
+  const avgDaily = classData.filter(r=>r.__dailyScore!==null).length > 0 ? (classData.filter(r=>r.__dailyScore!==null).reduce((a,r)=>a+r.__dailyScore,0)/classData.filter(r=>r.__dailyScore!==null).length) : null;
+
+  container.innerHTML = `
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
+      <div class="card" style="flex:1;min-width:260px;">
+        <div style="display:flex;gap:16px;align-items:center;margin-bottom:16px;">
+          <div class="student-avatar" style="width:56px;height:56px;font-size:20px;background:${color}">${getInitials(name)}</div>
+          <div>
+            <div style="font-size:18px;font-weight:700;">${name}</div>
+            <div style="font-size:13px;color:var(--text2);">${cls}</div>
+            <span class="badge ${risk.color}" style="margin-top:4px;">${risk.level}</span>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:22px;font-weight:700;color:var(--accent)">${s.attendRate}%</div>
+            <div style="font-size:11px;color:var(--text2);">Chuyên cần</div>
+          </div>
+          ${HAS_SCORES ? `
+          <div style="background:#FEF3C7;border-radius:8px;padding:12px;text-align:center;border:1px solid #F59E0B;">
+            <div style="font-size:22px;font-weight:700;color:#92400E;">${fmtScore(s.finalScore)}</div>
+            <div style="font-size:11px;color:#B45309;">Điểm Tổng Kết ★</div>
+          </div>
+          <div style="background:#EDE9FE;border-radius:8px;padding:12px;text-align:center;border:1px solid #8B5CF6;">
+            <div style="font-size:22px;font-weight:700;color:#5B21B6;">${fmtScore(s.dailyScore)}</div>
+            <div style="font-size:11px;color:#6D28D9;">Điểm Hàng Ngày</div>
+          </div>` : ''}
+          <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:22px;font-weight:700;color:var(--success)">${s.present}</div>
+            <div style="font-size:11px;color:var(--text2);">Có mặt</div>
+          </div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:22px;font-weight:700;color:var(--danger)">${s.absent}</div>
+            <div style="font-size:11px;color:var(--text2);">Vắng mặt</div>
+          </div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:22px;font-weight:700;color:#0891B2">${s.record}</div>
+            <div style="font-size:11px;color:var(--text2);">Xem record</div>
+          </div>
+          <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center;">
+            <div style="font-size:22px;font-weight:700;color:var(--warning)">${maxConsec}</div>
+            <div style="font-size:11px;color:var(--text2);">Nghỉ liên tiếp max</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="flex:2;min-width:300px;">
+        <div class="section-title">Hành Trình Học Tập — Từng Buổi</div>
+        <div style="display:flex;flex-wrap:wrap;gap:0;">${heatHtml}</div>
+        <div style="margin-top:16px;">
+          <div class="section-title">Phân Tích</div>
+          <div class="insight-box">
+            ${s.attendRate >= 90 ? `⭐ <strong>Học viên xuất sắc</strong> — chuyên cần ${s.attendRate}%.` :
+              s.attendRate >= 70 ? `✅ <strong>Học tốt</strong> — chuyên cần ${s.attendRate}%. ${s.absent > 2 ? 'Chú ý: nghỉ '+s.absent+' buổi.' : ''}` :
+              s.attendRate >= 50 ? `⚠️ <strong>Cần theo dõi</strong> — chuyên cần ${s.attendRate}%. Đã vắng ${s.absent} buổi.` :
+              `🚨 <strong>Nguy hiểm</strong> — chuyên cần chỉ ${s.attendRate}%. Cần liên hệ ngay!`}
+            ${s.record > 0 ? ` Đã xem record ${s.record} lần.` : ''}
+            ${maxConsec >= 2 ? ` ⚠️ Nghỉ ${maxConsec} buổi liên tiếp!` : ''}
+            ${HAS_SCORES && s.finalScore !== null ? `<br><br>📊 <strong>Điểm Tổng Kết: ${fmtScore(s.finalScore)}</strong> (TB lớp: ${avgFinal !== null ? fmtScore(avgFinal) : '--'})` : ''}
+            ${HAS_SCORES && s.dailyScore !== null ? `<br>📝 Điểm Hàng Ngày: <strong>${fmtScore(s.dailyScore)}</strong> (TB lớp: ${avgDaily !== null ? fmtScore(avgDaily) : '--'})` : ''}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section-title">So Sánh Với Lớp (${cls})</div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:8px;">
+        <div style="background:var(--bg);border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">Chuyên cần của HV</div>
+          <div style="font-size:20px;font-weight:700;color:${s.attendRate>=70?'var(--success)':'var(--danger)'};">${s.attendRate}%</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;">TB lớp: ${avgAttend}%</div>
+        </div>
+        ${HAS_SCORES ? `
+        <div style="background:#FEF3C7;border-radius:8px;padding:12px;border:1px solid #FCD34D;">
+          <div style="font-size:11px;color:#B45309;margin-bottom:4px;">Điểm Tổng Kết ★</div>
+          <div style="font-size:20px;font-weight:700;color:#92400E;">${fmtScore(s.finalScore)}</div>
+          <div style="font-size:11px;color:#B45309;margin-top:2px;">TB lớp: ${avgFinal !== null ? fmtScore(avgFinal) : '--'}</div>
+        </div>
+        <div style="background:#EDE9FE;border-radius:8px;padding:12px;border:1px solid #C4B5FD;">
+          <div style="font-size:11px;color:#6D28D9;margin-bottom:4px;">Điểm Hàng Ngày</div>
+          <div style="font-size:20px;font-weight:700;color:#5B21B6;">${fmtScore(s.dailyScore)}</div>
+          <div style="font-size:11px;color:#6D28D9;margin-top:2px;">TB lớp: ${avgDaily !== null ? fmtScore(avgDaily) : '--'}</div>
+        </div>` : ''}
+        <div style="background:var(--bg);border-radius:8px;padding:12px;">
+          <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">Xem record</div>
+          <div style="font-size:20px;font-weight:700;color:var(--accent);">${s.record} lần</div>
+          <div style="font-size:11px;color:var(--text2);margin-top:2px;">TB lớp: ${classData.length>0?(classData.map(r=>getStudentStats(r).record).reduce((a,b)=>a+b,0)/classData.length).toFixed(1):0} lần</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ─── PAGE 6: ATTENDANCE HEATMAP ──────────────────────────────
+function renderAttendance() {
+  const data = getFilteredByClass('att-class-filter');
+  const headerCols = SESSION_COLS.map(c => `<th style="min-width:36px;text-align:center;font-size:10px;">${c.replace('Buổi ','B')}</th>`).join('');
+  const rows = data.map(r => {
+    const s = getStudentStats(r);
+    const sessCols = r.__sessionCols || SESSION_COLS;
+    const cells = SESSION_COLS.map(c => {
+      if (!sessCols.includes(c)) return `<td style="text-align:center;"><span class="heat-cell heat-empty" style="width:28px;height:22px;font-size:9px;">-</span></td>`;
+      const st = getStatus(r[c]);
+      const cls2 = st==='present'?'heat-present':st==='absent'?'heat-absent':st==='record'?'heat-record':st==='late'?'heat-late':'heat-empty';
+      const lbl = st==='present'?'C':st==='absent'?'N':st==='record'?'R':st==='late'?'T':'-';
+      return `<td style="text-align:center;"><span class="heat-cell ${cls2}" style="width:28px;height:22px;font-size:9px;">${lbl}</span></td>`;
+    }).join('');
+    return `<tr>
+      <td class="sticky-col" style="font-weight:500;font-size:12px;white-space:nowrap;min-width:130px;">${r.__name}</td>
+      <td style="text-align:center;"><span class="badge ${s.attendRate<50?'red':s.attendRate<70?'orange':'green'}" style="font-size:10px;">${s.attendRate}%</span></td>
+      ${HAS_SCORES ? `<td style="white-space:nowrap;"><span class="score-highlight" style="font-size:10px;">${fmtScore(s.finalScore)}</span></td>` : ''}
+      ${cells}
+    </tr>`;
+  }).join('');
+
+  document.getElementById('attendance-heatmap').innerHTML = `
+    <table style="font-size:12px;">
+      <thead><tr>
+        <th class="sticky-col" style="min-width:130px;">Học viên</th>
+        <th style="text-align:center;">Chuyên cần</th>
+        ${HAS_SCORES ? '<th style="white-space:nowrap;">Điểm TK</th>' : ''}
+        ${headerCols}
+      </tr></thead>
+      <tbody>${rows}</tbody>
+    </table>`;
+
+  const sessionRates = SESSION_COLS.map(col => {
+    let p=0,total=0;
+    data.forEach(r => { if(!(r.__sessionCols||SESSION_COLS).includes(col)) return; total++; const s=getStatus(r[col]); if(s==='present'||s==='late')p++; });
+    return total > 0 ? Math.round(p/total*100) : 0;
+  });
+  destroyChart('chart-per-session');
+  chartInstances['chart-per-session'] = new Chart(document.getElementById('chart-per-session'), {
+    type: 'line',
+    data: { labels: SESSION_COLS, datasets: [{ label: 'Tỷ lệ có mặt (%)', data: sessionRates, borderColor: '#2563EB', backgroundColor: 'rgba(37,99,235,0.08)', fill: true, tension: 0.3, pointRadius: 4 }] },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { min: 0, max: 100, ticks: { callback: v => v+'%' } } } }
+  });
+
+  const studentRates = data.map(r => ({ name: r.__name.split(' ').pop(), rate: getStudentStats(r).attendRate })).sort((a,b) => b.rate - a.rate);
+  destroyChart('chart-per-student');
+  chartInstances['chart-per-student'] = new Chart(document.getElementById('chart-per-student'), {
+    type: 'bar',
+    data: { labels: studentRates.map(s => s.name), datasets: [{ label: 'Chuyên cần %', data: studentRates.map(s => s.rate), backgroundColor: studentRates.map(s => s.rate>=90?'#16A34A':s.rate>=70?'#2563EB':s.rate>=50?'#D97706':'#DC2626') }] },
+    options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { min: 0, max: 100, ticks: { callback: v => v+'%' } } } }
+  });
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  document.getElementById('nav-' + id).classList.add('active');
+  if (id === 'ranking') renderRanking();
+  if (id === 'attendance') renderAttendance();
+  if (id === 'teacher') renderTeacher();
+  if (id === 'overview') renderOverview();
+  if (id === 'care') renderCare();
+}
+
+window.addEventListener('DOMContentLoaded', loadData);
+</script>
+</body>
+</html>
