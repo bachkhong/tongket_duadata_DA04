@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Duadata Dashboard - Theo Dõi Học Viên</title>
+<title>EduTrack Dashboard - Theo Dõi Học Viên</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -13,6 +13,9 @@
     --success: #16A34A;
     --warning: #D97706;
     --danger: #DC2626;
+    --project: #0D9488; /* teal-600 — màu riêng cho Project */
+    --project-bg: #CCFBF1;
+    --project-border: #2DD4BF;
     --bg: #F0F4FF;
     --card: #FFFFFF;
     --sidebar: #0F172A;
@@ -99,6 +102,7 @@
   .kpi-card.red::before { background: var(--danger); }
   .kpi-card.teal::before { background: #0891B2; }
   .kpi-card.gold::before { background: #B45309; }
+  .kpi-card.project::before { background: var(--project); }
   .kpi-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.5px; }
   .kpi-value { font-size: 28px; font-weight: 700; margin: 4px 0 2px; line-height: 1; }
   .kpi-card.blue .kpi-value { color: var(--accent); }
@@ -108,6 +112,7 @@
   .kpi-card.red .kpi-value { color: var(--danger); }
   .kpi-card.teal .kpi-value { color: #0891B2; }
   .kpi-card.gold .kpi-value { color: #B45309; }
+  .kpi-card.project .kpi-value { color: var(--project); }
   .kpi-sub { font-size: 11px; color: var(--text2); }
 
   /* GRID */
@@ -141,12 +146,14 @@
   .badge.gray { background: #F1F5F9; color: #475569; }
   .badge.purple { background: #EDE9FE; color: #6D28D9; }
   .badge.gold { background: #FEF3C7; color: #92400E; }
+  .badge.project { background: var(--project-bg); color: var(--project); }
 
   .table-wrap { overflow-x: auto; margin-top: 10px; }
   table { width: 100%; border-collapse: collapse; font-size: 13px; }
   th { background: #F8FAFC; padding: 8px 12px; text-align: left; font-size: 11px;
        font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: 0.4px;
        border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th.project-col { background: #F0FDFA; color: var(--project); }
   td { padding: 9px 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
   tr:last-child td { border-bottom: none; }
   tr:hover td { background: #F8FAFC; }
@@ -160,6 +167,7 @@
   .progress-fill.red { background: var(--danger); }
   .progress-fill.blue { background: var(--accent); }
   .progress-fill.gold { background: #B45309; }
+  .progress-fill.project { background: var(--project); }
 
   .rank-num { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 12px; }
   .rank-1 { background: #FEF3C7; color: #B45309; }
@@ -216,7 +224,7 @@
   }
   .insight-box strong { color: var(--text); }
 
-  /* Score highlight */
+  /* Score highlights */
   .score-highlight {
     background: linear-gradient(135deg, #FEF3C7, #FDE68A);
     border: 1px solid #F59E0B; border-radius: 8px;
@@ -227,6 +235,28 @@
     border: 1px solid #8B5CF6; border-radius: 8px;
     padding: 4px 10px; font-weight: 700; color: #5B21B6; font-size: 13px;
   }
+  /* Project score — màu teal nổi bật */
+  .project-score-highlight {
+    background: linear-gradient(135deg, #CCFBF1, #99F6E4);
+    border: 1px solid #2DD4BF; border-radius: 8px;
+    padding: 4px 10px; font-weight: 700; color: #0F766E; font-size: 13px;
+    position: relative;
+  }
+  .project-score-highlight.pending {
+    background: #F8FAFC; border: 1px dashed #CBD5E1;
+    color: #94A3B8; font-weight: 500;
+  }
+
+  /* Project banner — nổi bật ở đầu trang ranking */
+  .project-banner {
+    background: linear-gradient(135deg, #0D9488 0%, #0891B2 100%);
+    border-radius: var(--radius); padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px; color: white;
+  }
+  .project-banner h3 { font-size: 15px; font-weight: 700; margin-bottom: 2px; }
+  .project-banner p { font-size: 12px; opacity: 0.85; }
+  .project-banner .pct { font-size: 32px; font-weight: 700; }
 </style>
 </head>
 <body>
@@ -265,6 +295,10 @@
     <button class="nav-item" onclick="showPage('ranking')" id="nav-ranking">
       <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
       <span>Xếp Hạng</span>
+    </button>
+    <button class="nav-item" onclick="showPage('project')" id="nav-project">
+      <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>
+      <span>Điểm Project ✦</span>
     </button>
     <button class="nav-item" onclick="showPage('student')" id="nav-student">
       <svg class="nav-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 10-16 0"/></svg>
@@ -416,6 +450,7 @@
           <label>Sắp xếp:</label>
           <select id="rank-sort" onchange="renderRanking()">
             <option value="final">Điểm tổng kết ★</option>
+            <option value="project">Điểm project ✦</option>
             <option value="daily">Điểm hàng ngày</option>
             <option value="attend">Chuyên cần</option>
             <option value="record">Xem record</option>
@@ -438,6 +473,49 @@
           <div class="card-title">Top 5 Xuất Sắc</div>
           <div id="top5-list" style="margin-top:8px;"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 4B: ĐIỂM PROJECT -->
+  <div class="page" id="page-project">
+    <div class="page-header">
+      <div class="header-row">
+        <div>
+          <h2>✦ Điểm Project — Đầu Ra Học Viên</h2>
+          <p>Đánh giá năng lực thực tế qua sản phẩm cuối khóa — cập nhật khi có kết quả</p>
+        </div>
+        <div class="topbar" style="margin-bottom:0">
+          <label>Lớp:</label>
+          <select id="proj-class-filter" onchange="renderProject()"><option value="all">Tất cả</option></select>
+        </div>
+      </div>
+    </div>
+    <div class="kpi-grid" id="project-kpi"></div>
+    <div class="grid-21" style="margin-bottom:14px;">
+      <div class="card">
+        <div class="card-title">Bảng Điểm Project — Tất Cả Học Viên</div>
+        <div class="table-wrap"><table id="tbl-project"></table></div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:14px;">
+          <div class="card-title">Phân Bố Điểm Project</div>
+          <div class="chart-wrap h220"><canvas id="chart-project-dist"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Tỷ Lệ Hoàn Thành</div>
+          <div id="project-completion-breakdown" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Tương Quan: Điểm Project vs Chuyên Cần</div>
+        <div class="chart-wrap h260"><canvas id="chart-project-vs-attend"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Tương Quan: Điểm Project vs Điểm Tổng Kết</div>
+        <div class="chart-wrap h260"><canvas id="chart-project-vs-final"></canvas></div>
       </div>
     </div>
   </div>
@@ -508,7 +586,7 @@
 const SHEET_CONFIG = {
   sheets: [
     {
-      name: "Lớp A",
+      name: "Lớp DA04",
       url: "https://docs.google.com/spreadsheets/d/1LlyCuz8xdCLypxpq3uvJ0VuJjouA8-kI5TejNmdmgIQ/gviz/tq?tqx=out:csv&gid=0",
       totalSessions: null
     },
@@ -519,14 +597,12 @@ const SHEET_CONFIG = {
 
 // ─── CẤU HÌNH CỘT ────────────────────────────────────────────
 const COL_CONFIG = {
-  // Tên cột học viên — ưu tiên từ trên xuống
   name: ["Họ Tên", "Họ và tên", "Tên", "Name", "Học viên", "HV"],
-  // Tiền tố cột điểm danh
   session_prefix: ["Buổi", "B", "Session"],
-  // Cột điểm — detect tự động
   col_daily_score: ["Điểm hàng ngày", "Diem hang ngay", "Daily Score", "Điểm ngày"],
   col_final_score: ["Điểm tổng kết", "Diem tong ket", "Final Score", "Điểm tổng", "Tổng điểm"],
-  // Trạng thái điểm danh
+  // ✦ Thêm cột Điểm Project — nếu tên cột trong sheet của bạn khác, hãy thêm vào đây
+  col_project_score: ["Điểm project", "Điểm Project", "Diem project", "Project Score", "Project", "Điểm cuối khóa", "Điểm đầu ra"],
   status_present: ["Đi học", "X", "có", "Có", "P", "present", "1", "di hoc"],
   status_absent:  ["N", "Vắng", "Nghỉ", "nghỉ", "A", "absent", "0", "vang"],
   status_record:  ["R", "r", "Coi record", "record", "Xem lại", "xem record"],
@@ -535,7 +611,8 @@ const COL_CONFIG = {
 
 let RAW_DATA = [];
 let SESSION_COLS = [];
-let HAS_SCORES = false; // true nếu có cột điểm
+let HAS_SCORES = false;
+let HAS_PROJECT = false; // true nếu có cột Điểm Project
 let chartInstances = {};
 
 // ─── UTILS ───────────────────────────────────────────────────
@@ -565,7 +642,6 @@ function detectCol(headers, aliases) {
     const found = headers.find(h => h.toLowerCase().trim() === alias.toLowerCase().trim());
     if (found) return found;
   }
-  // Partial match
   for (const alias of aliases) {
     const found = headers.find(h => h.toLowerCase().includes(alias.toLowerCase()));
     if (found) return found;
@@ -587,7 +663,6 @@ function detectSessionCols(headers) {
 
 function parseScore(val) {
   if (!val || val.trim() === '' || val.trim() === '-') return null;
-  // Handle comma as decimal separator (Vietnamese: "20,64")
   const cleaned = val.replace(/,/g, '.').replace(/[^\d.]/g, '');
   const n = parseFloat(cleaned);
   return isNaN(n) ? null : n;
@@ -619,12 +694,11 @@ function getStudentStats(student) {
   const total = cols.length - empty;
   const attended = present + late;
   const attendRate = total > 0 ? Math.round((attended / total) * 100) : 0;
-  // Attendance-based score (fallback)
   const attendScore = total > 0 ? Math.round(((attended * 1.0 + record * 0.5) / total) * 100) : 0;
-  // Real scores from sheet
-  const finalScore = student.__finalScore;   // null or number
-  const dailyScore = student.__dailyScore;   // null or number
-  return { present, absent, record, late, empty, total, attended, attendRate, attendScore, finalScore, dailyScore };
+  const finalScore = student.__finalScore;
+  const dailyScore = student.__dailyScore;
+  const projectScore = student.__projectScore; // ✦ NEW
+  return { present, absent, record, late, empty, total, attended, attendRate, attendScore, finalScore, dailyScore, projectScore };
 }
 
 function getAvatarColor(name) {
@@ -646,23 +720,25 @@ function getRiskLevel(s) {
   return { level: 'Ổn định', color: 'blue' };
 }
 
-// Effective sort score: finalScore if available, else attendScore; 0/null => xếp cuối
-function getSortScore(s) {
-  if (HAS_SCORES && s.finalScore !== null && s.finalScore > 0) return s.finalScore;
-  if (HAS_SCORES && s.finalScore === 0) return -1; // xếp cuối
-  return s.attendScore;
-}
-
 function fmtScore(v) {
   if (v === null || v === undefined) return '--';
   return Number(v).toFixed(2).replace('.', ',');
+}
+
+// ✦ Project score badge
+function projectScoreHTML(v, small = false) {
+  const fs = small ? 'font-size:11px;' : '';
+  if (v === null || v === undefined) {
+    return `<span class="project-score-highlight pending" style="${fs}">Chưa có</span>`;
+  }
+  return `<span class="project-score-highlight" style="${fs}">${fmtScore(v)}</span>`;
 }
 
 // ─── LOAD DATA ────────────────────────────────────────────────
 async function loadData() {
   document.getElementById('loading').style.display = 'flex';
   document.getElementById('error-banner').style.display = 'none';
-  RAW_DATA = []; SESSION_COLS = []; HAS_SCORES = false;
+  RAW_DATA = []; SESSION_COLS = []; HAS_SCORES = false; HAS_PROJECT = false;
 
   try {
     for (const sheetCfg of SHEET_CONFIG.sheets) {
@@ -687,12 +763,14 @@ async function loadData() {
       if (rows.length === 0) continue;
 
       const headers = Object.keys(rows[0]);
-      const nameCol      = detectNameCol(headers);
-      const sessCols     = detectSessionCols(headers);
-      const dailyScoreCol = detectCol(headers, COL_CONFIG.col_daily_score);
-      const finalScoreCol = detectCol(headers, COL_CONFIG.col_final_score);
+      const nameCol        = detectNameCol(headers);
+      const sessCols       = detectSessionCols(headers);
+      const dailyScoreCol  = detectCol(headers, COL_CONFIG.col_daily_score);
+      const finalScoreCol  = detectCol(headers, COL_CONFIG.col_final_score);
+      const projectScoreCol = detectCol(headers, COL_CONFIG.col_project_score); // ✦
 
       if (dailyScoreCol || finalScoreCol) HAS_SCORES = true;
+      if (projectScoreCol) HAS_PROJECT = true;
 
       sessCols.forEach(c => { if (!SESSION_COLS.includes(c)) SESSION_COLS.push(c); });
 
@@ -701,8 +779,9 @@ async function loadData() {
         r.__name = r[nameCol];
         r.__class = sheetCfg.name;
         r.__sessionCols = sessCols;
-        r.__dailyScore = dailyScoreCol ? parseScore(r[dailyScoreCol]) : null;
-        r.__finalScore = finalScoreCol ? parseScore(r[finalScoreCol]) : null;
+        r.__dailyScore   = dailyScoreCol   ? parseScore(r[dailyScoreCol])   : null;
+        r.__finalScore   = finalScoreCol   ? parseScore(r[finalScoreCol])   : null;
+        r.__projectScore = projectScoreCol ? parseScore(r[projectScoreCol]) : null; // ✦
         RAW_DATA.push(r);
       });
     }
@@ -728,24 +807,25 @@ function showError(msg) {
 // ─── DEMO DATA ────────────────────────────────────────────────
 function useDemoData() {
   HAS_SCORES = true;
+  HAS_PROJECT = true; // ✦ demo có project
   const sessionCount = 15;
   SESSION_COLS = Array.from({length: sessionCount}, (_, i) => `Buổi ${i}`);
   const statusMap = ['Đi học','Vắng','Coi record','Trễ'];
   const students = [
-    { name: 'Minh Kiệt',    daily: 102.3,  final: 20.64, pattern: [0,0,0,0,1,0,1,1,1,1,1,1,1,1,1] },
-    { name: 'Hải Vũ',       daily: 100,    final: 20.34, pattern: [0,0,0,0,0,0,0,2,2,2,2,1,1,1,1] },
-    { name: 'Trần Thế Nam',  daily: 0,      final: 0.11,  pattern: [0,2,2,0,1,1,1,1,1,1,1,1,1,1,1] },
-    { name: 'Nguyễn Thị An', daily: 95,     final: 18.5,  pattern: [0,0,0,0,0,0,0,0,0,0,0,0,0,1,0] },
-    { name: 'Lê Văn Bình',   daily: 88,     final: 16.2,  pattern: [0,0,1,0,0,0,0,0,1,0,0,0,2,0,0] },
-    { name: 'Phạm Thu Hà',   daily: 75,     final: 14.1,  pattern: [0,1,0,0,0,3,0,0,0,0,1,0,0,0,1] },
-    { name: 'Hoàng Minh Tú', daily: 60,     final: 11.8,  pattern: [0,0,2,0,1,0,0,1,0,0,1,2,0,1,0] },
-    { name: 'Vũ Thị Lan',    daily: 45,     final: 8.9,   pattern: [1,0,0,1,0,0,1,0,0,1,0,0,1,0,1] },
-    { name: 'Đỗ Văn Khoa',   daily: 30,     final: 5.5,   pattern: [0,0,1,1,1,1,1,0,1,1,1,1,0,1,1] },
-    { name: 'Bùi Thị Ngọc',  daily: 20,     final: 3.2,   pattern: [1,1,1,1,0,1,1,1,1,1,1,0,1,1,1] },
+    { name: 'Minh Kiệt',    daily: 102.3,  final: 20.64, project: 95.5,  pattern: [0,0,0,0,1,0,1,1,1,1,1,1,1,1,1] },
+    { name: 'Hải Vũ',       daily: 100,    final: 20.34, project: 88.0,  pattern: [0,0,0,0,0,0,0,2,2,2,2,1,1,1,1] },
+    { name: 'Trần Thế Nam',  daily: 0,      final: 0.11,  project: null,  pattern: [0,2,2,0,1,1,1,1,1,1,1,1,1,1,1] },
+    { name: 'Nguyễn Thị An', daily: 95,     final: 18.5,  project: 76.0,  pattern: [0,0,0,0,0,0,0,0,0,0,0,0,0,1,0] },
+    { name: 'Lê Văn Bình',   daily: 88,     final: 16.2,  project: 70.5,  pattern: [0,0,1,0,0,0,0,0,1,0,0,0,2,0,0] },
+    { name: 'Phạm Thu Hà',   daily: 75,     final: 14.1,  project: null,  pattern: [0,1,0,0,0,3,0,0,0,0,1,0,0,0,1] },
+    { name: 'Hoàng Minh Tú', daily: 60,     final: 11.8,  project: 55.0,  pattern: [0,0,2,0,1,0,0,1,0,0,1,2,0,1,0] },
+    { name: 'Vũ Thị Lan',    daily: 45,     final: 8.9,   project: null,  pattern: [1,0,0,1,0,0,1,0,0,1,0,0,1,0,1] },
+    { name: 'Đỗ Văn Khoa',   daily: 30,     final: 5.5,   project: null,  pattern: [0,0,1,1,1,1,1,0,1,1,1,1,0,1,1] },
+    { name: 'Bùi Thị Ngọc',  daily: 20,     final: 3.2,   project: null,  pattern: [1,1,1,1,0,1,1,1,1,1,1,0,1,1,1] },
   ];
   const classes = ['Lớp A','Lớp A','Lớp A','Lớp A','Lớp A','Lớp A','Lớp B','Lớp B','Lớp B','Lớp B'];
   students.forEach((st, i) => {
-    const row = { __name: st.name, __class: classes[i], __sessionCols: SESSION_COLS, __dailyScore: st.daily, __finalScore: st.final };
+    const row = { __name: st.name, __class: classes[i], __sessionCols: SESSION_COLS, __dailyScore: st.daily, __finalScore: st.final, __projectScore: st.project };
     SESSION_COLS.forEach((c, j) => { row[c] = statusMap[st.pattern[j] || 0]; });
     RAW_DATA.push(row);
   });
@@ -758,7 +838,7 @@ function useDemoData() {
 // ─── FILTERS ─────────────────────────────────────────────────
 function populateFilters() {
   const classes = [...new Set(RAW_DATA.map(r => r.__class))];
-  ['ov-class-filter','rank-class','att-class-filter','student-class-filter'].forEach(id => {
+  ['ov-class-filter','rank-class','att-class-filter','student-class-filter','proj-class-filter'].forEach(id => {
     const el = document.getElementById(id); if (!el) return;
     const cur = el.value;
     el.innerHTML = '<option value="all">Tất cả</option>';
@@ -789,6 +869,7 @@ function renderAll() {
   renderCare();
   renderTeacher();
   renderRanking();
+  renderProject();
   renderAttendance();
 }
 
@@ -807,15 +888,19 @@ function renderOverview() {
   const avgAttend = totalSlots > 0 ? Math.round((totalPresent / totalSlots) * 100) : 0;
   const validFinal = stats.filter(s => s.finalScore !== null);
   const avgFinal = validFinal.length > 0 ? (validFinal.reduce((a,s) => a + s.finalScore, 0) / validFinal.length).toFixed(2) : null;
+  // ✦ Project stats
+  const projDone = stats.filter(s => s.projectScore !== null && s.projectScore > 0);
+  const projPct = total > 0 ? Math.round(projDone.length / total * 100) : 0;
+  const avgProject = projDone.length > 0 ? (projDone.reduce((a,s) => a + s.projectScore, 0) / projDone.length).toFixed(1) : null;
 
   document.getElementById('kpi-grid').innerHTML = `
     <div class="kpi-card blue"><div class="kpi-label">Tổng Học Viên</div><div class="kpi-value">${total}</div><div class="kpi-sub">Đang theo học</div></div>
     <div class="kpi-card green"><div class="kpi-label">Xuất Sắc ≥90%</div><div class="kpi-value">${excellent}</div><div class="kpi-sub">${total > 0 ? Math.round(excellent/total*100) : 0}% lớp học</div></div>
     <div class="kpi-card red"><div class="kpi-label">Nguy Cơ Cao</div><div class="kpi-value">${highRisk}</div><div class="kpi-sub">Cần liên hệ ngay</div></div>
     <div class="kpi-card orange"><div class="kpi-label">Cần Theo Dõi</div><div class="kpi-value">${needWatch}</div><div class="kpi-sub">50-70% chuyên cần</div></div>
-    <div class="kpi-card purple"><div class="kpi-label">Xem Record</div><div class="kpi-value">${totalRecord}</div><div class="kpi-sub">Lượt xem lại</div></div>
     <div class="kpi-card teal"><div class="kpi-label">Chuyên Cần TB</div><div class="kpi-value">${avgAttend}%</div><div class="kpi-sub">Trung bình lớp</div></div>
     ${HAS_SCORES && avgFinal !== null ? `<div class="kpi-card gold"><div class="kpi-label">Điểm Tổng Kết TB</div><div class="kpi-value" style="font-size:22px;">${fmtScore(parseFloat(avgFinal))}</div><div class="kpi-sub">Điểm thực từ sheet</div></div>` : ''}
+    ${HAS_PROJECT ? `<div class="kpi-card project"><div class="kpi-label">✦ Project Hoàn Thành</div><div class="kpi-value">${projDone.length}/${total}</div><div class="kpi-sub">${projPct}% đã nộp${avgProject ? ' · TB ' + avgProject : ''}</div></div>` : ''}
   `;
 
   // Attendance trend
@@ -827,7 +912,7 @@ function renderOverview() {
       const s = getStatus(row[col]);
       if (s === 'present' || s === 'late') p++;
     });
-    return { col, rate: total2 > 0 ? Math.round(p/total2*100) : 0, p, r: 0 };
+    return { col, rate: total2 > 0 ? Math.round(p/total2*100) : 0 };
   });
 
   destroyChart('chart-attend-trend');
@@ -867,7 +952,7 @@ function renderOverview() {
   // At risk table
   const atRisk = stats.filter(s => s.attendRate < 70).sort((a,b) => a.attendRate - b.attendRate).slice(0,8);
   document.getElementById('tbl-at-risk').innerHTML = `
-    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th><th>Nghỉ</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}<th>Trạng thái</th></tr></thead>
+    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th><th>Nghỉ</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}${HAS_PROJECT ? '<th class="project-col">✦ Project</th>' : ''}<th>Trạng thái</th></tr></thead>
     <tbody>${atRisk.map(s => {
       const risk = getRiskLevel(s);
       return `<tr>
@@ -879,6 +964,7 @@ function renderOverview() {
         </div></td>
         <td>${s.absent} buổi</td>
         ${HAS_SCORES ? `<td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+        ${HAS_PROJECT ? `<td>${projectScoreHTML(s.projectScore, true)}</td>` : ''}
         <td><span class="badge ${risk.color}">${risk.level}</span></td>
       </tr>`;
     }).join('')}</tbody>`;
@@ -897,7 +983,6 @@ function renderOverview() {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true, position: 'top' } }, scales: { x: { stacked: false }, y: { beginAtZero: true } } }
   });
 
-  // Top absent
   document.getElementById('top-absent').innerHTML = [...stats].sort((a,b) => b.absent - a.absent).slice(0,5).map((s,i) => `
     <div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);">
       <span class="rank-num rank-n">${i+1}</span>
@@ -916,13 +1001,14 @@ function renderOverview() {
       <span class="badge blue">${s.record} lượt</span>
     </div>`).join('');
 
+  const projNotDone = HAS_PROJECT ? total - projDone.length : 0;
   document.getElementById('action-suggestions').innerHTML = `
     <div class="alert-item"><div class="alert-dot" style="background:#DC2626;"></div>
       <div><b style="font-size:12px;">Liên hệ ngay (${highRisk} HV)</b><br><span style="font-size:12px;color:var(--text2);">Học viên nghỉ >50% buổi — nguy cơ bỏ học cao</span></div></div>
     <div class="alert-item"><div class="alert-dot" style="background:#D97706;"></div>
       <div><b style="font-size:12px;">Nhắn tin động viên (${needWatch} HV)</b><br><span style="font-size:12px;color:var(--text2);">50-70% chuyên cần — cần theo dõi sát hơn</span></div></div>
-    <div class="alert-item"><div class="alert-dot" style="background:#2563EB;"></div>
-      <div><b style="font-size:12px;">Chia sẻ record đầy đủ</b><br><span style="font-size:12px;color:var(--text2);">${totalRecord} lượt xem — HV đang dùng record để bù</span></div></div>
+    ${HAS_PROJECT && projNotDone > 0 ? `<div class="alert-item"><div class="alert-dot" style="background:#0D9488;"></div>
+      <div><b style="font-size:12px;">Nhắc nộp Project (${projNotDone} HV)</b><br><span style="font-size:12px;color:var(--text2);">Chưa có điểm project — cần hỗ trợ hoàn thành</span></div></div>` : ''}
     <div class="alert-item"><div class="alert-dot" style="background:#16A34A;"></div>
       <div><b style="font-size:12px;">Vinh danh xuất sắc (${excellent} HV)</b><br><span style="font-size:12px;color:var(--text2);">Chuyên cần ≥90% — tạo social proof</span></div></div>`;
 }
@@ -945,17 +1031,18 @@ function renderCare() {
   `;
 
   document.getElementById('tbl-urgent').innerHTML = `
-    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th><th>Nghỉ</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}<th>Gợi ý</th></tr></thead>
+    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th><th>Nghỉ</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}${HAS_PROJECT ? '<th class="project-col">✦ Project</th>' : ''}<th>Gợi ý</th></tr></thead>
     <tbody>${urgent.sort((a,b) => a.attendRate - b.attendRate).map(s => `<tr>
       <td><b>${s.name}</b></td><td><span class="badge gray">${s.class}</span></td>
       <td><span style="color:#DC2626;font-weight:700;">${s.attendRate}%</span></td>
       <td>${s.absent}</td>
       ${HAS_SCORES ? `<td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+      ${HAS_PROJECT ? `<td>${projectScoreHTML(s.projectScore, true)}</td>` : ''}
       <td><span style="font-size:11px;color:#7C3AED;">${s.absent > 5 ? '📞 Gọi điện' : s.record > 3 ? '💬 Hỗ trợ học' : '📧 Nhắn tin'}</span></td>
     </tr>`).join('')}</tbody>`;
 
   document.getElementById('tbl-watch').innerHTML = `
-    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}<th>Xu hướng</th></tr></thead>
+    <thead><tr><th>Học viên</th><th>Lớp</th><th>Chuyên cần</th>${HAS_SCORES ? '<th>Điểm TK</th>' : ''}${HAS_PROJECT ? '<th class="project-col">✦ Project</th>' : ''}<th>Xu hướng</th></tr></thead>
     <tbody>${watch.sort((a,b) => a.attendRate - b.attendRate).map(s => `<tr>
       <td><b>${s.name}</b></td><td><span class="badge gray">${s.class}</span></td>
       <td><div style="display:flex;align-items:center;gap:6px;">
@@ -963,6 +1050,7 @@ function renderCare() {
         <span style="color:var(--warning);font-weight:600;">${s.attendRate}%</span>
       </div></td>
       ${HAS_SCORES ? `<td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+      ${HAS_PROJECT ? `<td>${projectScoreHTML(s.projectScore, true)}</td>` : ''}
       <td><span class="badge orange">Cần nhắc nhở</span></td>
     </tr>`).join('')}</tbody>`;
 
@@ -999,16 +1087,18 @@ function renderTeacher() {
   const needHelp = stats.filter(s => s.attendRate < 70).length;
   const validFinal = stats.filter(s => s.finalScore !== null && s.finalScore > 0);
   const avgFinal = validFinal.length > 0 ? (validFinal.reduce((a,s) => a + s.finalScore, 0) / validFinal.length).toFixed(2) : null;
+  const projDone = stats.filter(s => s.projectScore !== null && s.projectScore > 0);
+  const avgProj = projDone.length > 0 ? (projDone.reduce((a,s) => a + s.projectScore, 0) / projDone.length).toFixed(1) : null;
 
   document.getElementById('teacher-kpi').innerHTML = `
     <div class="kpi-card blue"><div class="kpi-label">Buổi Đã Học</div><div class="kpi-value">${SESSION_COLS.length}</div><div class="kpi-sub">Tổng số buổi</div></div>
     <div class="kpi-card teal"><div class="kpi-label">Chuyên Cần TB</div><div class="kpi-value">${avgRate}%</div><div class="kpi-sub">Trung bình cả lớp</div></div>
     <div class="kpi-card purple"><div class="kpi-label">Record TB/HV</div><div class="kpi-value">${avgRecord}</div><div class="kpi-sub">Lần xem lại TB</div></div>
     ${HAS_SCORES && avgFinal !== null ? `<div class="kpi-card gold"><div class="kpi-label">Điểm TK TB Lớp</div><div class="kpi-value" style="font-size:22px;">${fmtScore(parseFloat(avgFinal))}</div><div class="kpi-sub">Điểm thực từ sheet</div></div>` : ''}
+    ${HAS_PROJECT ? `<div class="kpi-card project"><div class="kpi-label">✦ Project TB</div><div class="kpi-value" style="font-size:22px;">${avgProj !== null ? avgProj : '--'}</div><div class="kpi-sub">${projDone.length}/${stats.length} HV đã nộp</div></div>` : ''}
     <div class="kpi-card orange"><div class="kpi-label">Cần Hỗ Trợ</div><div class="kpi-value">${needHelp}</div><div class="kpi-sub">Dưới 70% chuyên cần</div></div>
   `;
 
-  // Stacked chart
   const sessionStats = SESSION_COLS.map(col => {
     let p=0,a=0,r=0,t=0;
     data.forEach(row => {
@@ -1030,7 +1120,6 @@ function renderTeacher() {
     options: { responsive: true, maintainAspectRatio: false, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true } }, plugins: { legend: { position: 'top' } } }
   });
 
-  // Trend insight
   const last3 = SESSION_COLS.slice(-3);
   const last3rates = last3.map(col => {
     let p=0,total=0;
@@ -1047,11 +1136,11 @@ function renderTeacher() {
     <div class="insight-box">
       <strong>💡 Gợi ý giảng viên:</strong><br>
       ${avgRate < 70 ? '⚠️ Tỷ lệ chuyên cần thấp — cần tăng engagement' : avgRate < 85 ? '📌 Ổn định, chú ý HV vắng 2+ buổi liên tiếp' : '✅ Lớp rất chuyên cần — duy trì tốt'}
-      ${avgFinal !== null ? `<br><br>📊 Điểm TK TB: <b>${fmtScore(parseFloat(avgFinal))}</b>` : ''}
+      ${avgFinal !== null ? `<br>📊 Điểm TK TB: <b>${fmtScore(parseFloat(avgFinal))}</b>` : ''}
+      ${HAS_PROJECT && avgProj !== null ? `<br>✦ Điểm Project TB: <b>${avgProj}</b> (${projDone.length}/${stats.length} HV đã nộp)` : ''}
       ${parseFloat(avgRecord) > 2 ? `<br>📹 TB ${avgRecord} lượt record/HV — thêm Q&A cho HV xem lại` : ''}
     </div>`;
 
-  // Attendance distribution
   const buckets = { '90-100%': 0, '70-89%': 0, '50-69%': 0, '<50%': 0 };
   stats.forEach(s => {
     if(s.attendRate>=90) buckets['90-100%']++;
@@ -1066,12 +1155,10 @@ function renderTeacher() {
     options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
   });
 
-  // Score distribution (real scores if available)
   if (HAS_SCORES) {
     const scoreBuckets = { '0-5': 0, '5-10': 0, '10-15': 0, '15-20': 0, '20+': 0 };
     stats.forEach(s => {
-      const v = s.finalScore;
-      if (v === null) return;
+      const v = s.finalScore; if (v === null) return;
       if (v < 5) scoreBuckets['0-5']++;
       else if (v < 10) scoreBuckets['5-10']++;
       else if (v < 15) scoreBuckets['10-15']++;
@@ -1095,18 +1182,15 @@ function renderTeacher() {
     });
   }
 
-  // Class summary table
   document.getElementById('tbl-class-summary').innerHTML = `
     <thead><tr>
       <th>Học viên</th><th>Lớp</th><th>Có mặt</th><th>Nghỉ</th><th>Record</th><th>Chuyên cần</th>
       ${HAS_SCORES ? '<th>Điểm HN</th><th>Điểm TK ★</th>' : ''}
+      ${HAS_PROJECT ? '<th class="project-col">✦ Điểm Project</th>' : ''}
       <th>Trạng thái</th>
     </tr></thead>
     <tbody>${stats.sort((a,b) => {
-      if (HAS_SCORES) {
-        const sa = a.finalScore || 0; const sb = b.finalScore || 0;
-        return sb - sa;
-      }
+      if (HAS_SCORES) { return (b.finalScore||0) - (a.finalScore||0); }
       return b.attendRate - a.attendRate;
     }).map(s => {
       const risk = getRiskLevel(s);
@@ -1121,6 +1205,7 @@ function renderTeacher() {
           </div>
         </td>
         ${HAS_SCORES ? `<td><span class="daily-score-highlight">${fmtScore(s.dailyScore)}</span></td><td><span class="score-highlight">${fmtScore(s.finalScore)}</span></td>` : ''}
+        ${HAS_PROJECT ? `<td>${projectScoreHTML(s.projectScore, true)}</td>` : ''}
         <td><span class="badge ${risk.color}">${risk.level}</span></td>
       </tr>`;
     }).join('')}</tbody>`;
@@ -1133,13 +1218,17 @@ function renderRanking() {
   const data = cls === 'all' ? RAW_DATA : RAW_DATA.filter(r => r.__class === cls);
   const stats = data.map(r => ({ ...getStudentStats(r), name: r.__name, class: r.__class }));
 
-  // Sort: finalScore primary (0/null → cuối bảng), then attendRate as tiebreaker
   stats.sort((a, b) => {
     if (sortBy === 'final') {
       const sa = (a.finalScore !== null && a.finalScore > 0) ? a.finalScore : -1;
       const sb = (b.finalScore !== null && b.finalScore > 0) ? b.finalScore : -1;
       if (sb !== sa) return sb - sa;
       return b.attendRate - a.attendRate;
+    }
+    if (sortBy === 'project') {
+      const sa = (a.projectScore !== null && a.projectScore > 0) ? a.projectScore : -1;
+      const sb = (b.projectScore !== null && b.projectScore > 0) ? b.projectScore : -1;
+      return sb - sa;
     }
     if (sortBy === 'daily') {
       const sa = (a.dailyScore !== null && a.dailyScore > 0) ? a.dailyScore : -1;
@@ -1153,6 +1242,7 @@ function renderRanking() {
 
   const validFinal = stats.filter(s => s.finalScore !== null && s.finalScore > 0);
   const avgFinal = validFinal.length > 0 ? (validFinal.reduce((a,s) => a + s.finalScore, 0) / validFinal.length) : null;
+  const projDone = stats.filter(s => s.projectScore !== null && s.projectScore > 0);
   const top = stats[0];
   const bottom = [...stats].filter(s => s.finalScore !== null && s.finalScore > 0).sort((a,b) => a.finalScore - b.finalScore)[0];
 
@@ -1167,18 +1257,22 @@ function renderRanking() {
       <div class="kpi-value" style="font-size:18px;">${top ? (HAS_SCORES && top.finalScore ? fmtScore(top.finalScore) : top.attendRate + '%') : '--'}</div>
       <div class="kpi-sub">${top ? top.name.split(' ').pop() : '--'}</div>
     </div>
-    <div class="kpi-card orange">
+    ${HAS_PROJECT ? `<div class="kpi-card project">
+      <div class="kpi-label">✦ Đã Nộp Project</div>
+      <div class="kpi-value">${projDone.length}/${stats.length}</div>
+      <div class="kpi-sub">${stats.length > 0 ? Math.round(projDone.length/stats.length*100) : 0}% hoàn thành</div>
+    </div>` : `<div class="kpi-card orange">
       <div class="kpi-label">Cần Hỗ Trợ Nhất</div>
       <div class="kpi-value" style="font-size:18px;">${bottom ? fmtScore(bottom.finalScore) : '--'}</div>
       <div class="kpi-sub">${bottom ? bottom.name.split(' ').pop() : '--'}</div>
-    </div>
+    </div>`}
   `;
 
-  // Ranking table
   document.getElementById('tbl-ranking').innerHTML = `
     <thead><tr>
       <th>#</th><th>Học viên</th><th>Lớp</th>
       ${HAS_SCORES ? '<th>Điểm TK ★</th><th>Điểm HN</th>' : ''}
+      ${HAS_PROJECT ? '<th class="project-col">✦ Project</th>' : ''}
       <th>Chuyên cần</th><th>Record</th><th></th>
     </tr></thead>
     <tbody>${stats.map((s,i) => {
@@ -1198,6 +1292,7 @@ function renderRanking() {
           <td>${hasValidScore ? `<span class="score-highlight" style="font-size:14px;">${fmtScore(s.finalScore)}</span>` : `<span class="badge gray">--</span>`}</td>
           <td>${s.dailyScore !== null ? `<span class="daily-score-highlight">${fmtScore(s.dailyScore)}</span>` : '<span class="badge gray">--</span>'}</td>
         ` : ''}
+        ${HAS_PROJECT ? `<td>${projectScoreHTML(s.projectScore, true)}</td>` : ''}
         <td>
           <div style="display:flex;align-items:center;gap:6px;">
             <div class="progress-bar" style="width:55px;"><div class="progress-fill ${s.attendRate<50?'red':s.attendRate<70?'orange':'green'}" style="width:${s.attendRate}%"></div></div>
@@ -1209,12 +1304,10 @@ function renderRanking() {
       </tr>`;
     }).join('')}</tbody>`;
 
-  // Score distribution chart
   if (HAS_SCORES) {
     const buckets = { '0-5': 0, '5-10': 0, '10-15': 0, '15-20': 0, '20+': 0 };
     stats.forEach(s => {
-      const v = s.finalScore;
-      if (v === null) return;
+      const v = s.finalScore; if (v === null) return;
       if (v < 5) buckets['0-5']++;
       else if (v < 10) buckets['5-10']++;
       else if (v < 15) buckets['10-15']++;
@@ -1242,8 +1335,168 @@ function renderRanking() {
     <div style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);">
       <div class="student-avatar" style="width:28px;height:28px;font-size:11px;background:${getAvatarColor(s.name)}">${getInitials(s.name)}</div>
       <div style="flex:1;font-size:12px;font-weight:500;">${s.name}</div>
-      ${HAS_SCORES && s.finalScore !== null ? `<span class="score-highlight">${fmtScore(s.finalScore)}</span>` : `<span class="badge ${i===0?'green':i===1?'blue':'gray'}">${s.attendRate}%</span>`}
+      ${HAS_PROJECT && s.projectScore !== null ? projectScoreHTML(s.projectScore, true) : ''}
+      ${HAS_SCORES && s.finalScore !== null ? `<span class="score-highlight" style="font-size:11px;">${fmtScore(s.finalScore)}</span>` : `<span class="badge ${i===0?'green':i===1?'blue':'gray'}">${s.attendRate}%</span>`}
     </div>`).join('');
+}
+
+// ─── PAGE 4B: PROJECT ─────────────────────────────────────────
+function renderProject() {
+  const data = getFilteredByClass('proj-class-filter');
+  const stats = data.map(r => ({ ...getStudentStats(r), name: r.__name, class: r.__class }));
+
+  const projDone = stats.filter(s => s.projectScore !== null && s.projectScore > 0);
+  const projPending = stats.filter(s => s.projectScore === null || s.projectScore === 0);
+  const total = stats.length;
+  const pct = total > 0 ? Math.round(projDone.length / total * 100) : 0;
+  const avgProj = projDone.length > 0 ? (projDone.reduce((a,s) => a + s.projectScore, 0) / projDone.length) : null;
+  const maxProj = projDone.length > 0 ? Math.max(...projDone.map(s => s.projectScore)) : null;
+  const minProj = projDone.length > 0 ? Math.min(...projDone.map(s => s.projectScore)) : null;
+
+  document.getElementById('project-kpi').innerHTML = `
+    <div class="kpi-card project"><div class="kpi-label">✦ Đã Hoàn Thành</div><div class="kpi-value">${projDone.length}</div><div class="kpi-sub">${pct}% tổng số HV</div></div>
+    <div class="kpi-card orange"><div class="kpi-label">Chưa Nộp</div><div class="kpi-value">${projPending.length}</div><div class="kpi-sub">Cần nhắc nhở</div></div>
+    <div class="kpi-card teal"><div class="kpi-label">Điểm TB Project</div><div class="kpi-value" style="font-size:22px;">${avgProj !== null ? avgProj.toFixed(1) : '--'}</div><div class="kpi-sub">Trong số đã nộp</div></div>
+    ${maxProj !== null ? `<div class="kpi-card green"><div class="kpi-label">Điểm Cao Nhất</div><div class="kpi-value" style="font-size:22px;">${maxProj.toFixed(1)}</div><div class="kpi-sub">Best project ✦</div></div>` : ''}
+    ${minProj !== null ? `<div class="kpi-card red"><div class="kpi-label">Điểm Thấp Nhất</div><div class="kpi-value" style="font-size:22px;">${minProj.toFixed(1)}</div><div class="kpi-sub">Cần hỗ trợ thêm</div></div>` : ''}
+  `;
+
+  // Main project table — sort: có điểm trước (cao→thấp), chưa có sau
+  const sorted = [...stats].sort((a, b) => {
+    const ha = a.projectScore !== null && a.projectScore > 0;
+    const hb = b.projectScore !== null && b.projectScore > 0;
+    if (ha && hb) return b.projectScore - a.projectScore;
+    if (ha) return -1;
+    if (hb) return 1;
+    return a.name.localeCompare(b.name);
+  });
+
+  document.getElementById('tbl-project').innerHTML = `
+    <thead><tr>
+      <th>#</th><th>Học viên</th><th>Lớp</th>
+      <th class="project-col">✦ Điểm Project</th>
+      ${HAS_SCORES ? '<th>Điểm TK ★</th>' : ''}
+      <th>Chuyên cần</th>
+      <th>Trạng thái</th>
+    </tr></thead>
+    <tbody>${sorted.map((s, i) => {
+      const hasProjScore = s.projectScore !== null && s.projectScore > 0;
+      const projRank = hasProjScore ? projDone.filter(x => x.projectScore > s.projectScore).length + 1 : null;
+      return `<tr>
+        <td><span class="rank-num ${i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-n'}">${i+1}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="student-avatar" style="width:30px;height:30px;font-size:11px;background:${getAvatarColor(s.name)}">${getInitials(s.name)}</div>
+            <b>${s.name}</b>
+          </div>
+        </td>
+        <td><span class="badge gray">${s.class}</span></td>
+        <td>
+          ${hasProjScore
+            ? `<div style="display:flex;align-items:center;gap:8px;">
+                <span class="project-score-highlight" style="font-size:14px;">${fmtScore(s.projectScore)}</span>
+                <div class="progress-bar" style="width:70px;"><div class="progress-fill project" style="width:${Math.min(s.projectScore,100)}%"></div></div>
+               </div>`
+            : `<span class="project-score-highlight pending">⏳ Chưa có</span>`}
+        </td>
+        ${HAS_SCORES ? `<td><span class="score-highlight" style="font-size:11px;">${fmtScore(s.finalScore)}</span></td>` : ''}
+        <td>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <div class="progress-bar" style="width:50px;"><div class="progress-fill ${s.attendRate<50?'red':s.attendRate<70?'orange':'green'}" style="width:${s.attendRate}%"></div></div>
+            <span style="font-size:12px;">${s.attendRate}%</span>
+          </div>
+        </td>
+        <td>
+          ${hasProjScore
+            ? `<span class="badge project">✓ Đã nộp</span>`
+            : `<span class="badge orange">⏳ Chờ nộp</span>`}
+        </td>
+      </tr>`;
+    }).join('')}</tbody>`;
+
+  // Project score distribution
+  const projBuckets = { '0-20': 0, '20-40': 0, '40-60': 0, '60-80': 0, '80-100': 0, '100+': 0 };
+  projDone.forEach(s => {
+    const v = s.projectScore;
+    if (v < 20) projBuckets['0-20']++;
+    else if (v < 40) projBuckets['20-40']++;
+    else if (v < 60) projBuckets['40-60']++;
+    else if (v < 80) projBuckets['60-80']++;
+    else if (v <= 100) projBuckets['80-100']++;
+    else projBuckets['100+']++;
+  });
+  destroyChart('chart-project-dist');
+  chartInstances['chart-project-dist'] = new Chart(document.getElementById('chart-project-dist'), {
+    type: 'bar',
+    data: {
+      labels: Object.keys(projBuckets),
+      datasets: [{ label: 'Điểm Project', data: Object.values(projBuckets), backgroundColor: ['#DC2626','#F97316','#EAB308','#22C55E','#0D9488','#2563EB'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+  });
+
+  // Completion breakdown
+  const pctDone = total > 0 ? projDone.length / total * 100 : 0;
+  document.getElementById('project-completion-breakdown').innerHTML = `
+    <div style="margin-bottom:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:13px;font-weight:600;">Tỷ lệ hoàn thành</span>
+        <span style="font-size:20px;font-weight:700;color:var(--project);">${pct}%</span>
+      </div>
+      <div class="progress-bar" style="height:10px;">
+        <div class="progress-fill project" style="width:${pctDone}%;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text2);margin-top:4px;">
+        <span>✓ ${projDone.length} đã nộp</span>
+        <span>⏳ ${projPending.length} chưa nộp</span>
+      </div>
+    </div>
+    ${projPending.length > 0 ? `
+    <div style="font-size:12px;font-weight:600;margin-bottom:8px;color:var(--text2);">Chưa có điểm:</div>
+    ${projPending.map(s => `<div style="display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--border);">
+      <div style="width:24px;height:24px;border-radius:50%;background:${getAvatarColor(s.name)};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:white;">${getInitials(s.name)}</div>
+      <span style="font-size:12px;flex:1;">${s.name}</span>
+      <span class="badge gray" style="font-size:10px;">${s.class}</span>
+    </div>`).join('')}` : `<div style="text-align:center;padding:16px;font-size:13px;color:var(--project);font-weight:600;">🎉 Tất cả đã nộp project!</div>`}
+  `;
+
+  // Scatter: project vs attendance
+  const scatterAttend = stats.filter(s => s.projectScore !== null && s.projectScore > 0).map(s => ({ x: s.attendRate, y: s.projectScore, name: s.name }));
+  destroyChart('chart-project-vs-attend');
+  chartInstances['chart-project-vs-attend'] = new Chart(document.getElementById('chart-project-vs-attend'), {
+    type: 'scatter',
+    data: { datasets: [{ label: 'HV', data: scatterAttend, backgroundColor: 'rgba(13,148,136,0.7)', pointRadius: 7 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => `${scatterAttend[ctx.dataIndex]?.name}: Project ${ctx.parsed.y}, CC ${ctx.parsed.x}%` } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Chuyên cần (%)' }, min: 0, max: 100 },
+        y: { title: { display: true, text: 'Điểm Project' }, beginAtZero: true }
+      }
+    }
+  });
+
+  // Scatter: project vs final score
+  const scatterFinal = stats.filter(s => s.projectScore !== null && s.projectScore > 0 && s.finalScore !== null && s.finalScore > 0).map(s => ({ x: s.finalScore, y: s.projectScore, name: s.name }));
+  destroyChart('chart-project-vs-final');
+  chartInstances['chart-project-vs-final'] = new Chart(document.getElementById('chart-project-vs-final'), {
+    type: 'scatter',
+    data: { datasets: [{ label: 'HV', data: scatterFinal, backgroundColor: 'rgba(124,58,237,0.7)', pointRadius: 7 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: ctx => `${scatterFinal[ctx.dataIndex]?.name}: Project ${ctx.parsed.y}, TK ${ctx.parsed.x}` } }
+      },
+      scales: {
+        x: { title: { display: true, text: 'Điểm Tổng Kết' }, beginAtZero: true },
+        y: { title: { display: true, text: 'Điểm Project' }, beginAtZero: true }
+      }
+    }
+  });
 }
 
 // ─── PAGE 5: STUDENT DETAIL ──────────────────────────────────
@@ -1276,12 +1529,17 @@ function renderStudentDetail() {
     </div>`;
   }).join('');
 
-  // Class averages for comparison
   const classData = RAW_DATA.filter(r => r.__class === cls);
   const avgAttend = classData.length > 0 ? Math.round(classData.map(r=>getStudentStats(r).attendRate).reduce((a,b)=>a+b,0)/classData.length) : 0;
   const validFinalClass = classData.filter(r => r.__finalScore !== null && r.__finalScore > 0);
   const avgFinal = validFinalClass.length > 0 ? (validFinalClass.reduce((a,r)=>a+r.__finalScore,0)/validFinalClass.length) : null;
-  const avgDaily = classData.filter(r=>r.__dailyScore!==null).length > 0 ? (classData.filter(r=>r.__dailyScore!==null).reduce((a,r)=>a+r.__dailyScore,0)/classData.filter(r=>r.__dailyScore!==null).length) : null;
+  const validDailyClass = classData.filter(r => r.__dailyScore !== null);
+  const avgDaily = validDailyClass.length > 0 ? (validDailyClass.reduce((a,r)=>a+r.__dailyScore,0)/validDailyClass.length) : null;
+  const validProjClass = classData.filter(r => r.__projectScore !== null && r.__projectScore > 0);
+  const avgProjClass = validProjClass.length > 0 ? (validProjClass.reduce((a,r)=>a+r.__projectScore,0)/validProjClass.length) : null;
+  const projRankInClass = HAS_PROJECT && s.projectScore !== null && s.projectScore > 0
+    ? classData.filter(r => (r.__projectScore||0) > s.projectScore).length + 1
+    : null;
 
   container.innerHTML = `
     <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:14px;">
@@ -1307,6 +1565,11 @@ function renderStudentDetail() {
           <div style="background:#EDE9FE;border-radius:8px;padding:12px;text-align:center;border:1px solid #8B5CF6;">
             <div style="font-size:22px;font-weight:700;color:#5B21B6;">${fmtScore(s.dailyScore)}</div>
             <div style="font-size:11px;color:#6D28D9;">Điểm Hàng Ngày</div>
+          </div>` : ''}
+          ${HAS_PROJECT ? `
+          <div style="background:#CCFBF1;border-radius:8px;padding:12px;text-align:center;border:1px solid #2DD4BF;${s.projectScore ? '' : 'border-style:dashed;background:#F8FAFC;'}">
+            <div style="font-size:22px;font-weight:700;color:${s.projectScore ? '#0F766E' : '#94A3B8'};">${s.projectScore !== null && s.projectScore > 0 ? fmtScore(s.projectScore) : '--'}</div>
+            <div style="font-size:11px;color:${s.projectScore ? '#0D9488' : '#94A3B8'};">✦ Điểm Project${projRankInClass ? ` (#${projRankInClass})` : ''}</div>
           </div>` : ''}
           <div style="background:var(--bg);border-radius:8px;padding:12px;text-align:center;">
             <div style="font-size:22px;font-weight:700;color:var(--success)">${s.present}</div>
@@ -1341,6 +1604,9 @@ function renderStudentDetail() {
             ${maxConsec >= 2 ? ` ⚠️ Nghỉ ${maxConsec} buổi liên tiếp!` : ''}
             ${HAS_SCORES && s.finalScore !== null ? `<br><br>📊 <strong>Điểm Tổng Kết: ${fmtScore(s.finalScore)}</strong> (TB lớp: ${avgFinal !== null ? fmtScore(avgFinal) : '--'})` : ''}
             ${HAS_SCORES && s.dailyScore !== null ? `<br>📝 Điểm Hàng Ngày: <strong>${fmtScore(s.dailyScore)}</strong> (TB lớp: ${avgDaily !== null ? fmtScore(avgDaily) : '--'})` : ''}
+            ${HAS_PROJECT ? `<br><br>✦ <strong>Project:</strong> ${s.projectScore !== null && s.projectScore > 0
+              ? `<strong style="color:#0F766E;">${fmtScore(s.projectScore)}</strong> (TB lớp: ${avgProjClass !== null ? avgProjClass.toFixed(1) : '--'})${projRankInClass ? ` — Hạng #${projRankInClass} về project` : ''}`
+              : `<span style="color:#D97706;">⏳ Chưa có điểm project — cần hoàn thành</span>`}` : ''}
           </div>
         </div>
       </div>
@@ -1364,6 +1630,12 @@ function renderStudentDetail() {
           <div style="font-size:11px;color:#6D28D9;margin-bottom:4px;">Điểm Hàng Ngày</div>
           <div style="font-size:20px;font-weight:700;color:#5B21B6;">${fmtScore(s.dailyScore)}</div>
           <div style="font-size:11px;color:#6D28D9;margin-top:2px;">TB lớp: ${avgDaily !== null ? fmtScore(avgDaily) : '--'}</div>
+        </div>` : ''}
+        ${HAS_PROJECT ? `
+        <div style="background:#CCFBF1;border-radius:8px;padding:12px;border:1px solid ${s.projectScore ? '#2DD4BF' : '#E2E8F0'};${s.projectScore ? '' : 'border-style:dashed;'}">
+          <div style="font-size:11px;color:#0D9488;margin-bottom:4px;">✦ Điểm Project</div>
+          <div style="font-size:20px;font-weight:700;color:${s.projectScore ? '#0F766E' : '#94A3B8'};">${s.projectScore !== null && s.projectScore > 0 ? fmtScore(s.projectScore) : '⏳ --'}</div>
+          <div style="font-size:11px;color:#0D9488;margin-top:2px;">TB lớp: ${avgProjClass !== null ? avgProjClass.toFixed(1) : '--'}</div>
         </div>` : ''}
         <div style="background:var(--bg);border-radius:8px;padding:12px;">
           <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">Xem record</div>
@@ -1392,6 +1664,7 @@ function renderAttendance() {
       <td class="sticky-col" style="font-weight:500;font-size:12px;white-space:nowrap;min-width:130px;">${r.__name}</td>
       <td style="text-align:center;"><span class="badge ${s.attendRate<50?'red':s.attendRate<70?'orange':'green'}" style="font-size:10px;">${s.attendRate}%</span></td>
       ${HAS_SCORES ? `<td style="white-space:nowrap;"><span class="score-highlight" style="font-size:10px;">${fmtScore(s.finalScore)}</span></td>` : ''}
+      ${HAS_PROJECT ? `<td style="white-space:nowrap;">${projectScoreHTML(s.projectScore, true)}</td>` : ''}
       ${cells}
     </tr>`;
   }).join('');
@@ -1402,6 +1675,7 @@ function renderAttendance() {
         <th class="sticky-col" style="min-width:130px;">Học viên</th>
         <th style="text-align:center;">Chuyên cần</th>
         ${HAS_SCORES ? '<th style="white-space:nowrap;">Điểm TK</th>' : ''}
+        ${HAS_PROJECT ? '<th class="project-col" style="white-space:nowrap;">✦ Project</th>' : ''}
         ${headerCols}
       </tr></thead>
       <tbody>${rows}</tbody>
@@ -1439,6 +1713,7 @@ function showPage(id) {
   if (id === 'teacher') renderTeacher();
   if (id === 'overview') renderOverview();
   if (id === 'care') renderCare();
+  if (id === 'project') renderProject();
 }
 
 window.addEventListener('DOMContentLoaded', loadData);
